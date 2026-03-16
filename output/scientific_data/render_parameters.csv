@@ -1,0 +1,14 @@
+Parameter,Value,Unit,Description
+resolution_x,1000,pixel,水平分辨率
+resolution_y,1000,pixel,垂直分辨率
+samples,32,count,Cycles采样数
+fov,60,,
+light_energy,30,,
+exposure,0,EV,曝光补偿
+num_frames,3,,
+total_time_seconds,17.192977,,
+avg_time_per_frame,5.730992,,
+enable_denoising,Yes,boolean,AI降噪器
+enable_motion_blur,Yes,boolean,运动模糊
+enable_glare,Yes,,
+enable_material_aging,No,,

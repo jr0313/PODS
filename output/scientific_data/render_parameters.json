@@ -1,0 +1,22 @@
+{
+  "metadata": {
+    "export_time": "2026-03-12T20:56:54.714812",
+    "version": "2.0",
+    "format": "Satellite Rendering Parameters"
+  },
+  "parameters": {
+    "resolution_x": 1000,
+    "resolution_y": 1000,
+    "samples": 32,
+    "fov": 60,
+    "light_energy": 30,
+    "exposure": 0,
+    "num_frames": 3,
+    "total_time_seconds": 17.192976713180542,
+    "avg_time_per_frame": 5.730992237726848,
+    "enable_denoising": true,
+    "enable_motion_blur": true,
+    "enable_glare": true,
+    "enable_material_aging": false
+  }
+}

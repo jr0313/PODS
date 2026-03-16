@@ -1,0 +1,3800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛰️ 卫星渲染Web控制台 v2.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        /* 顶部导航 */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar h1 {
+            font-size: 1.5em;
+            color: #667eea;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-tab:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .nav-tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        /* Tab内容 */
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 配置编辑器 */
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .param-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .param-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .param-item {
+            margin-bottom: 15px;
+        }
+
+        .param-item label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .param-item input[type="range"] {
+            width: 100%;
+        }
+
+        .param-item input[type="number"],
+        .param-item input[type="text"],
+        .param-item select {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .range-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .range-value {
+            min-width: 60px;
+            text-align: right;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        /* 快速预设 */
+        .quick-presets {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .preset-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .preset-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .preset-card h4 {
+            margin-bottom: 10px;
+        }
+
+        .preset-card p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        /* 预设管理 */
+        .preset-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .preset-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .preset-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .preset-item h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .preset-item .preset-info {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .preset-item .preset-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        /* 渲染结果查看器 */
+        .output-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .output-folder {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .output-folder h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .output-stats {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .image-preview {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .image-preview img:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-content h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+
+        /* 通知 */
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 15px 25px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            z-index: 999;
+            display: none;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); }
+            to { transform: translateX(0); }
+        }
+
+        .notification.success {
+            border-left: 4px solid #28a745;
+        }
+
+        .notification.error {
+            border-left: 4px solid #dc3545;
+        }
+
+        /* Toggle Switch 开关样式 */
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .toggle-switch:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-label {
+            flex: 1;
+        }
+
+        .toggle-label strong {
+            display: block;
+            color: #333;
+            margin-bottom: 3px;
+            font-size: 0.95em;
+        }
+
+        .toggle-label small {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+            margin-left: 15px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* 紧凑型单行随机模式布局 */
+        .random-mode-compact {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: #fff3e0;
+            border-left: 3px solid #FF9800;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .random-mode-compact .random-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .random-mode-compact .random-toggle strong {
+            font-size: 0.85em;
+            color: #333;
+        }
+
+        .random-mode-compact .switch {
+            margin-left: 0;
+        }
+
+        .random-mode-compact .range-inputs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .random-mode-compact .range-inputs label {
+            font-size: 0.8em;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .random-mode-compact .range-inputs input {
+            width: 65px;
+            padding: 4px 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        /* 紧凑型角度控制（光照俯角/侧角）*/
+        .angle-controls-compact {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .angle-controls-compact .param-item {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <div class="navbar">
+        <h1>🛰️ 卫星渲染Web控制台 v2.0</h1>
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('config')">⚙️ 参数配置</button>
+            <button class="nav-tab" onclick="switchTab('presets')">📁 预设管理</button>
+            <button class="nav-tab" onclick="switchTab('outputs')">🖼️ 渲染结果</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Tab 1: 参数配置 -->
+        <div id="config-tab" class="tab-content active">
+            <h2 style="margin-bottom: 20px;">⚙️ 参数配置</h2>
+
+            <!-- 快速预设 -->
+            <div class="quick-presets">
+                <div class="preset-card" onclick="loadQuickPreset('default')">
+                    <h4>📋 默认设置</h4>
+                    <p>标准渲染配置</p>
+                </div>
+                <div class="preset-card" onclick="loadQuickPreset('high_contrast')">
+                    <h4>🌟 高对比度</h4>
+                    <p>强光照 + 高对比</p>
+                </div>
+                <div class="preset-card" onclick="loadQuickPreset('soft_light')">
+                    <h4>🌙 柔光模式</h4>
+                    <p>柔和光照效果</p>
+                </div>
+                <div class="preset-card" onclick="loadQuickPreset('high_quality')">
+                    <h4>💎 高质量</h4>
+                    <p>2K分辨率 + 高采样</p>
+                </div>
+                <div class="preset-card" onclick="loadQuickPreset('clean')" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                    <h4>✨ 纯净模式</h4>
+                    <p>关闭所有光效/噪声</p>
+                </div>
+            </div>
+
+            <!-- 参数配置 -->
+            <div class="config-grid" id="config-grid">
+                <!-- 相机设置 -->
+                <div class="param-section">
+                    <h3>📷 相机设置</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 控制虚拟相机的视场角和其他光学参数
+                    </p>
+
+                    <div class="param-item">
+                        <label>FOV 视场角 (度)</label>
+                        <input type="number" id="FOV" value="60" min="10" max="120" step="1">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 相机视野范围，越大视野越广（常用：30-90度）
+                        </small>
+                    </div>
+
+                    <div style="background: #f0f8ff; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                        <p style="color: #666; font-size: 0.85em; margin: 0;">
+                            <strong>参考值：</strong><br>
+                            • 广角镜头：70-90° (适合拍摄整个卫星)<br>
+                            • 标准镜头：40-60° (常规视角)<br>
+                            • 长焦镜头：10-30° (拍摄卫星局部细节)
+                        </p>
+                    </div>
+
+                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- 景深设置 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🎯 景深效果（Depth of Field）</strong>
+                            <small>模拟真实相机的焦外虚化效果</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_dof">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 景深参数 -->
+                    <div id="dof_params" style="display: none; margin-top: 15px;">
+                        <div style="background: #e8f4f8; padding: 15px; border-radius: 8px; border-left: 3px solid #667eea;">
+                            <h4 style="margin-bottom: 15px; color: #667eea;">⚙️ 景深参数</h4>
+
+                            <div class="param-item">
+                                <label>光圈大小 (F-stop)</label>
+                                <input type="number" id="camera_fstop" value="2.8" min="0.5" max="22" step="0.1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 光圈值越小（如f/1.4），虚化越强；越大（如f/16），虚化越弱
+                                </small>
+                            </div>
+
+                            <div class="param-item">
+                                <label>对焦距离 (米)</label>
+                                <input type="number" id="camera_focus_distance" value="10" min="0.1" max="1000" step="0.1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 相机到对焦点的距离，此距离的物体最清晰
+                                </small>
+                            </div>
+
+                            <div class="toggle-switch" style="margin-top: 10px;">
+                                <div class="toggle-label">
+                                    <strong>自动对焦到目标</strong>
+                                    <small>自动对焦到跟踪目标（卫星中心）</small>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="camera_autofocus" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="param-item">
+                                <label>光圈叶片数</label>
+                                <input type="number" id="camera_aperture_blades" value="6" min="3" max="16" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 影响焦外光斑形状（5-6片常见，圆形光圈设为16）
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- 镜头参数 -->
+                    <h4 style="color: #666; font-size: 1em; margin-bottom: 10px;">🔍 镜头参数</h4>
+
+                    <div class="param-item">
+                        <label>焦距 (mm)</label>
+                        <input type="number" id="camera_focal_length" value="50" min="8" max="300" step="1">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 镜头焦距，影响视角和透视（与FOV相关联）
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>传感器尺寸 (mm)</label>
+                        <input type="number" id="camera_sensor_width" value="36" min="10" max="100" step="0.1">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 传感器宽度（全画幅：36mm，APS-C：23.6mm，M43：17.3mm）
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>传感器适配模式</label>
+                        <select id="camera_sensor_fit">
+                            <option value="AUTO">自动</option>
+                            <option value="HORIZONTAL">水平适配</option>
+                            <option value="VERTICAL">垂直适配</option>
+                        </select>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 传感器如何适配渲染分辨率
+                        </small>
+                    </div>
+
+                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- 镜头畸变 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>📐 镜头畸变（Lens Distortion）</strong>
+                            <small>模拟真实镜头的桶形/枕形畸变</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_lens_distortion">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div id="lens_distortion_params" style="display: none; margin-top: 15px;">
+                        <div style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 3px solid #ffc107;">
+                            <div class="param-item">
+                                <label>畸变强度</label>
+                                <input type="number" id="lens_distortion_amount" value="0" min="-0.5" max="0.5" step="0.01">
+                                <small style="color: #856404; display: block; margin-top: 5px;">
+                                    💡 负值=桶形畸变（广角），正值=枕形畸变（长焦），0=无畸变
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: #e8f5e9; padding: 10px; border-radius: 5px; margin-top: 15px;">
+                        <p style="color: #2e7d32; font-size: 0.85em; margin: 0;">
+                            <strong>💡 提示：</strong>FOV、焦距、传感器尺寸三者相互关联。修改其中一个会影响其他参数。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 渲染参数 -->
+                <div class="param-section">
+                    <h3>🎬 渲染参数</h3>
+
+                    <!-- 数据源选择 -->
+                    <div class="param-item">
+                        <label>📊 数据源</label>
+                        <select id="data_source">
+                            <option value="STK">STK CSV（轨道仿真）</option>
+                            <option value="SPEEDPLUS">SPEED+ CSV（固定姿态）</option>
+                        </select>
+                        <small style="color: #666; display: block; margin-top: 5px;">
+                            💡 STK: 双星轨道仿真 | SPEED+: 单星固定姿态
+                        </small>
+                    </div>
+
+                    <!-- SPEED+ 专用参数 -->
+                    <div id="speedplus-params" style="display: none; background: #fff3cd; padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 4px solid #ffc107;">
+                        <h4 style="color: #856404; margin-bottom: 10px; font-size: 0.95em;">⚙️ SPEED+ 专用配置</h4>
+
+                        <div class="param-item">
+                            <label>缩放因子</label>
+                            <input type="number" id="speedplus_scale_factor" value="0.01" min="0.0001" max="1000" step="0.001">
+                            <small style="color: #856404; display: block; margin-top: 5px;">
+                                💡 1.0=不缩放，0.01=缩小100倍，0.001=缩小1000倍
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>相机位置 X (米)</label>
+                            <input type="number" id="speedplus_camera_x" value="0" step="0.1">
+                            <small style="color: #856404; display: block; margin-top: 5px;">
+                                💡 CV坐标系：X=左右
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>相机位置 Y (米)</label>
+                            <input type="number" id="speedplus_camera_y" value="0" step="0.1">
+                            <small style="color: #856404; display: block; margin-top: 5px;">
+                                💡 CV坐标系：Y=上下
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>相机位置 Z (米)</label>
+                            <input type="number" id="speedplus_camera_z" value="10" step="0.1">
+                            <small style="color: #856404; display: block; margin-top: 5px;">
+                                💡 CV坐标系：Z=深度（正值=卫星前方）
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label style="display: flex; align-items: center;">
+                                <input type="checkbox" id="speedplus_use_axis_conversion" checked style="width: auto; margin-right: 8px;">
+                                启用坐标系转换
+                            </label>
+                            <small style="color: #856404; display: block; margin-top: 5px;">
+                                💡 必须启用！CSV是计算机视觉坐标系(Y-up)，需转换为Blender坐标系(Z-up)
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="param-item">
+                        <label>渲染帧数</label>
+                        <input type="number" id="NUM" value="5" min="1">
+                    </div>
+                    <div class="param-item">
+                        <label>起始帧</label>
+                        <input type="number" id="START" value="0" min="0">
+                    </div>
+                    <div class="param-item">
+                        <label>帧步长</label>
+                        <input type="number" id="STEP" value="400" min="1">
+                        <small id="step_hint" style="color: #666; display: block; margin-top: 5px;">
+                            💡 STK模式建议300-500，SPEED+模式建议1-10
+                        </small>
+                    </div>
+                </div>
+
+                <!-- 分辨率 -->
+                <div class="param-section">
+                    <h3>📐 分辨率与质量</h3>
+                    <div class="param-item">
+                        <label>宽度 (像素)</label>
+                        <input type="number" id="resolution_x" value="1280" min="128" max="4096">
+                    </div>
+                    <div class="param-item">
+                        <label>高度 (像素)</label>
+                        <input type="number" id="resolution_y" value="1280" min="128" max="4096">
+                    </div>
+                    <div class="param-item">
+                        <label>采样数</label>
+                        <input type="number" id="samples" value="256" min="16" max="2048" step="16">
+                    </div>
+
+                    <!-- 🎯 自适应采样 -->
+                    <div class="toggle-switch" style="margin-top: 20px;">
+                        <div class="toggle-label">
+                            <strong>启用自适应采样</strong>
+                            <small>📊 根据场景复杂度自动调整采样数，优化渲染时间和质量平衡</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_adaptive_sampling" onchange="toggleAdaptiveSampling()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 自适应采样参数 -->
+                    <div id="adaptive-sampling-params" style="display: none;">
+                        <div style="background: #e3f2fd; border-left: 4px solid #2196F3; padding: 15px; margin: 15px 0; border-radius: 5px;">
+                            <strong style="color: #1565C0;">💡 自适应采样说明</strong>
+                            <ul style="margin: 10px 0 0 20px; font-size: 0.9em; color: #666;">
+                                <li>系统会分析场景复杂度（物体、材质、光源数量）</li>
+                                <li>根据目标质量自动调整采样数（节省渲染时间）</li>
+                                <li>启用降噪器时可减少25%采样数</li>
+                            </ul>
+                        </div>
+
+                        <div class="param-item">
+                            <label>目标质量</label>
+                            <select id="adaptive_target_quality">
+                                <option value="low">Low - 快速预览（128采样）</option>
+                                <option value="medium">Medium - 中等质量（192采样）</option>
+                                <option value="high" selected>High - 高质量（256采样，推荐）</option>
+                                <option value="ultra">Ultra - 超高质量（384采样）</option>
+                            </select>
+                            <small style="color: #999;">选择质量等级，系统会根据场景复杂度自动调整</small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>基准采样数</label>
+                            <input type="number" id="adaptive_base_samples" value="256" min="64" max="1024" step="64">
+                            <small style="color: #999;">基准采样数，实际采样会根据复杂度和质量等级调整</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 光照 -->
+                <div class="param-section">
+                    <h3>💡 光照设置</h3>
+
+                    <!-- 光照模式切换 -->
+                    <div class="param-item">
+                        <label>光照模式</label>
+                        <select id="lighting_mode" onchange="toggleLightingMode()" style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #ddd;">
+                            <option value="space">☀️ 太空模式（平行光，锐利阴影）</option>
+                            <option value="studio">💡 工作室模式（全方位照明，展示细节）</option>
+                        </select>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            太空模式模拟真实太阳光；工作室模式让整个物体都清晰可见
+                        </small>
+                    </div>
+
+                    <!-- 工作室模式专用参数 -->
+                    <div id="studio_params" style="display: none;">
+                        <div class="param-item">
+                            <label>主光源强度</label>
+                            <input type="number" id="studio_light_energy" value="15" min="0" max="100" step="0.5">
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                建议值：10-20
+                            </small>
+                        </div>
+                        <div class="param-item">
+                            <label>补光强度（照亮阴影）</label>
+                            <input type="number" id="studio_fill_energy" value="3.0" min="0" max="50" step="0.5">
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                建议值：2-8，从相反方向照射，减少阴影
+                            </small>
+                        </div>
+                        <div class="angle-controls-compact">
+                            <div class="param-item">
+                                <label>主光俯角 (度)</label>
+                                <div class="range-display">
+                                    <input type="range" id="studio_light_fu" value="45" min="0" max="90"
+                                           oninput="document.getElementById('studio_light_fu_val').textContent = this.value + '°'">
+                                    <span class="range-value" id="studio_light_fu_val">45°</span>
+                                </div>
+                            </div>
+                            <div class="param-item">
+                                <label>主光侧角 (度)</label>
+                                <div class="range-display">
+                                    <input type="range" id="studio_light_ce" value="45" min="0" max="360"
+                                           oninput="document.getElementById('studio_light_ce_val').textContent = this.value + '°'">
+                                    <span class="range-value" id="studio_light_ce_val">45°</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 太空模式专用参数 -->
+                    <div id="space_params">
+                    <div class="param-item">
+                        <label>固定光照强度（留空则使用下方范围随机）</label>
+                        <input type="number" id="LIGHT_ENERGY" placeholder="例如: 2000（留空=随机）" min="0" max="50000" step="100">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 填写数值则整个序列使用固定值；留空则在下方范围内随机。太空强光建议：1000-5000
+                        </small>
+                    </div>
+                    <div class="param-item">
+                        <label>光照强度最小值（随机模式用）</label>
+                        <input type="number" id="ENERA" value="1000" min="0" max="50000" step="100">
+                    </div>
+                    <div class="param-item">
+                        <label>光照强度最大值（随机模式用）</label>
+                        <input type="number" id="ENERB" value="3000" min="0" max="50000" step="100">
+                    </div>
+
+                    <!-- 每帧随机模式（新增）-->
+                    <!-- 每帧随机模式 -->
+                    <div class="random-mode-compact">
+                        <div class="random-toggle">
+                            <strong>每帧随机</strong>
+                            <label class="switch">
+                                <input type="checkbox" id="light_energy_random">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="range-inputs">
+                            <label>Min:</label>
+                            <input type="number" id="light_energy_random_min" value="1000" min="0" max="50000" step="100">
+                            <label>Max:</label>
+                            <input type="number" id="light_energy_random_max" value="3000" min="0" max="50000" step="100">
+                        </div>
+                    </div>
+
+                    <!-- 光照角度（俯角和侧角并排）-->
+                    <div class="angle-controls-compact">
+                        <div class="param-item">
+                            <label>光照俯角 (度)</label>
+                            <div class="range-display">
+                                <input type="range" id="RAD_FU" value="80" min="0" max="90"
+                                       oninput="document.getElementById('RAD_FU_val').textContent = this.value + '°'">
+                                <span class="range-value" id="RAD_FU_val">80°</span>
+                            </div>
+                        </div>
+                        <div class="param-item">
+                            <label>光照侧角 (度)</label>
+                            <div class="range-display">
+                                <input type="range" id="RAD_CE" value="80" min="0" max="360"
+                                       oninput="document.getElementById('RAD_CE_val').textContent = this.value + '°'">
+                                <span class="range-value" id="RAD_CE_val">80°</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="param-item">
+                        <label>Sun 角度（弧度）- 控制阴影锐度</label>
+                        <div class="range-display">
+                            <input type="range" id="SUN_ANGLE" value="0.0091" min="0.001" max="0.5" step="0.0001"
+                                   oninput="updateSunAngleDisplay()">
+                            <span class="range-value" id="SUN_ANGLE_val">0.0091 (0.52°)</span>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            ☀️ 光源类型：SUN（太阳平行光）| 真实太阳视角：0.0091弧度（约0.52°）| 值越小阴影越锐利
+                        </small>
+                    </div>
+                    </div>
+                    <!-- 结束 space_params -->
+
+                    <!-- 地球反射光 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用地球反射光（Earth Bounce Light）</strong>
+                            <small>🌍 模拟地球反射的柔和蓝白色光线，照亮卫星阴影面，避免纯黑效果</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_earth_light" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch" style="margin-top: 15px;">
+                        <div class="toggle-label">
+                            <strong>自动模式（根据轨道高度计算）</strong>
+                            <small>📐 自动根据卫星在J2000坐标系中的位置计算光源距离、尺寸和强度</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="earth_light_auto" checked onchange="toggleEarthLightMode()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 手动模式参数（当自动模式关闭时显示）-->
+                    <div id="earth-light-manual-params">
+                        <div class="param-item">
+                            <label>地球反射光强度</label>
+                            <input type="number" id="earth_light_energy" value="50" min="0" max="500" step="5">
+                            <small style="color: #999;">💡 建议范围：20-200 | 过高会失去阴影对比度</small>
+                        </div>
+
+                        <div class="random-mode-compact">
+                            <div class="random-toggle">
+                                <strong>每帧随机</strong>
+                                <label class="switch">
+                                    <input type="checkbox" id="earth_light_energy_random">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="range-inputs">
+                                <label>Min:</label>
+                                <input type="number" id="earth_light_energy_min" value="20" min="0" max="500" step="5">
+                                <label>Max:</label>
+                                <input type="number" id="earth_light_energy_max" value="200" min="0" max="500" step="5">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 自动模式高级参数（当自动模式开启时显示）-->
+                    <div id="earth-light-auto-params" style="display: none;">
+                        <p style="color: #4CAF50; font-size: 0.9em; margin: 15px 0; padding: 10px; background: #f1f8f4; border-left: 3px solid #4CAF50; border-radius: 5px;">
+                            ✅ <strong>自动模式已启用</strong><br>
+                            系统将根据卫星轨道数据自动计算地球反射光强度。
+                        </p>
+
+                        <div class="param-item">
+                            <label>基准强度（Base Energy）</label>
+                            <div class="range-display">
+                                <input type="range" id="earth_light_energy_base" value="100" min="20" max="300" step="10"
+                                       oninput="document.getElementById('earth_light_energy_base_val').textContent = this.value">
+                                <span class="range-value" id="earth_light_energy_base_val">100</span>
+                            </div>
+                            <small style="color: #999;">在400km轨道高度的基准强度（实际强度会根据轨道高度自动调整）</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🔬 物理准确光照系统 -->
+                <div class="param-section" style="border-left: 4px solid #FF5722;">
+                    <h3>🔬 物理准确光照系统（科学模式）</h3>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用物理准确光照</strong>
+                            <small>🌟 基于真实物理定律（太阳常数1361 W/m², 距离平方反比, 地球反照率0.3）自动计算光照参数，覆盖上方手动设置</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_physics_lighting" onchange="togglePhysicsLighting()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 物理光照参数（当开关启用时显示）-->
+                    <div id="physics-lighting-params" style="display: none;">
+                        <div style="background: #fff3e0; border-left: 4px solid #FF9800; padding: 15px; margin: 15px 0; border-radius: 5px;">
+                            <strong style="color: #E65100;">⚠️ 物理模式说明</strong>
+                            <ul style="margin: 10px 0 0 20px; font-size: 0.9em; color: #666;">
+                                <li>启用后将自动计算太阳光强度、地球反射光、曝光等参数</li>
+                                <li>基于太阳常数（1361 W/m²）和轨道高度的物理模型</li>
+                                <li>适用于科学研究、论文数据生成、物理真实性要求高的场景</li>
+                                <li>会覆盖上方的手动光照设置（LIGHT_ENERGY, 地球反射光等）</li>
+                            </ul>
+                        </div>
+
+                        <div class="param-item">
+                            <label>轨道高度（公里）</label>
+                            <input type="number" id="orbit_altitude_km" value="400" min="200" max="36000" step="50">
+                            <small style="color: #999;">
+                                📐 卫星轨道高度（km）| LEO: 200-2000km | MEO: 2000-35786km | GEO: ~35786km<br>
+                                💡 系统将根据此值自动计算光照强度、地球反射光、曝光等参数
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>太阳距离（天文单位）</label>
+                            <div class="range-display">
+                                <input type="range" id="sun_distance_au" value="1.0" min="0.9" max="1.1" step="0.01"
+                                       oninput="document.getElementById('sun_distance_au_val').textContent = this.value + ' AU'">
+                                <span class="range-value" id="sun_distance_au_val">1.0 AU</span>
+                            </div>
+                            <small style="color: #999;">
+                                ☀️ 地球到太阳的距离（1 AU = 1.496×10¹¹ m）| 1.0 = 地球轨道标准距离<br>
+                                💡 影响太阳光照强度（遵循距离平方反比定律）
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>太阳俯角（度）</label>
+                            <div class="range-display">
+                                <input type="range" id="sun_elevation_angle" value="0" min="-90" max="90" step="5"
+                                       oninput="document.getElementById('sun_elevation_angle_val').textContent = this.value + '°'">
+                                <span class="range-value" id="sun_elevation_angle_val">0°</span>
+                            </div>
+                            <small style="color: #999;">
+                                🌅 太阳相对地球的俯角 | 0° = 正对太阳 | ±90° = 日出/日落<br>
+                                💡 影响地球反射光的强度（余弦定律）
+                            </small>
+                        </div>
+
+                        <div style="background: #e8f5e9; border-left: 4px solid #4CAF50; padding: 15px; margin-top: 15px; border-radius: 5px;">
+                            <strong style="color: #2E7D32;">✅ 物理光照公式</strong>
+                            <div style="font-family: 'Courier New', monospace; font-size: 0.85em; margin-top: 10px; color: #555;">
+                                <div>• 太阳辐照度: E = 1361 / (d/AU)² [W/m²]</div>
+                                <div>• 地球反射: E_r = E × albedo × Ω × cos(θ) / 4π</div>
+                                <div>• 地球张角: Ω = 2π(1 - cos(arcsin(R_e/r)))</div>
+                                <div style="margin-top: 8px; font-style: italic;">
+                                    其中: d=太阳距离, Ω=立体角, θ=太阳俯角, R_e=地球半径, r=轨道半径
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 材料老化模拟 -->
+                <div class="param-section">
+                    <h3>🛰️ 材料老化模拟（Material Aging）</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 模拟航天器在轨运行期间的真实材料老化效应（紫外线辐射、原子氧侵蚀、热循环等）
+                    </p>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用材料老化</strong>
+                            <small>模拟太阳能帆板变黄、涂层氧化等效应</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_material_aging">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item" style="margin-top: 20px;">
+                        <label style="font-weight: bold;">老化因子（Aging Factor）</label>
+                        <div class="range-display">
+                            <input type="range" id="aging_ratio" value="0.3" min="0.0" max="1.0" step="0.01"
+                                   oninput="updateAgingFactorDisplay(this.value)">
+                            <span class="range-value" id="aging_ratio_val" style="min-width: 80px;">0.30</span>
+                        </div>
+                        <div id="aging_factor_desc" style="padding: 10px; margin-top: 8px; background: #f8f9fa; border-left: 4px solid #667eea; border-radius: 4px;">
+                            <div style="font-weight: bold; color: #667eea; margin-bottom: 5px;">🔍 当前老化程度：轻度老化</div>
+                            <div style="font-size: 0.9em; color: #666;">
+                                适合模拟1-2年的在轨使用，太阳能帆板轻微变色，涂层略显暗淡
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 老化程度参考指南 -->
+                    <details style="margin: 15px 0; padding: 12px; background: #f8f9fa; border-radius: 5px; border: 1px solid #e0e0e0;">
+                        <summary style="cursor: pointer; font-weight: bold; color: #333; padding: 5px;">
+                            📖 老化因子参考指南
+                        </summary>
+                        <div style="margin-top: 12px; line-height: 1.8; font-size: 0.9em;">
+                            <div style="padding: 8px; margin: 5px 0; background: #e8f5e9; border-left: 4px solid #4caf50;">
+                                <strong>0.0 - 0.1 (全新)</strong><br>
+                                <span style="color: #666;">✨ 刚刚发射，材料完好无损，色彩鲜艳，表面光洁</span>
+                            </div>
+                            <div style="padding: 8px; margin: 5px 0; background: #fff3e0; border-left: 4px solid #ff9800;">
+                                <strong>0.1 - 0.3 (轻度老化)</strong><br>
+                                <span style="color: #666;">📅 约1-2年服役，轻微变色和粗糙化，性能基本正常</span>
+                            </div>
+                            <div style="padding: 8px; margin: 5px 0; background: #ffe0b2; border-left: 4px solid #ff6f00;">
+                                <strong>0.3 - 0.5 (中度老化)</strong><br>
+                                <span style="color: #666;">⚠️ 约3-5年服役，明显变黄变暗，表面粗糙度增加，性能下降</span>
+                            </div>
+                            <div style="padding: 8px; margin: 5px 0; background: #ffebee; border-left: 4px solid #f44336;">
+                                <strong>0.5 - 0.7 (重度老化)</strong><br>
+                                <span style="color: #666;">🛠️ 约5-8年服役，严重变色和粗糙化，性能显著下降</span>
+                            </div>
+                            <div style="padding: 8px; margin: 5px 0; background: #fce4ec; border-left: 4px solid #c62828;">
+                                <strong>0.7 - 1.0 (极度老化)</strong><br>
+                                <span style="color: #666;">💀 8-10年以上，接近使用寿命终点，材料严重退化</span>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- 随机老化开关（数据增强）-->
+                    <div class="toggle-switch" style="margin-top: 15px; background: #fff3e0; border: 1px solid #ff9800;">
+                        <div class="toggle-label">
+                            <strong>🎲 每帧随机老化（数据增强）</strong>
+                            <small>每帧生成不同老化程度，大幅提升数据集多样性</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="aging_random" onchange="toggleAgingRandom()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 随机范围参数 -->
+                    <div id="aging_random_params" style="display: none; margin-top: 10px; padding: 12px; background: #fffbf0; border-radius: 5px; border: 1px dashed #ff9800;">
+                        <div class="param-item">
+                            <label>随机范围最小值</label>
+                            <div class="range-display">
+                                <input type="range" id="aging_random_min" value="0.0" min="0.0" max="1.0" step="0.05"
+                                       oninput="document.getElementById('aging_random_min_val').textContent = this.value">
+                                <span class="range-value" id="aging_random_min_val">0.0</span>
+                            </div>
+                            <small style="color: #666;">最新程度（推荐：0.0 = 全新）</small>
+                        </div>
+                        <div class="param-item">
+                            <label>随机范围最大值</label>
+                            <div class="range-display">
+                                <input type="range" id="aging_random_max" value="0.5" min="0.0" max="1.0" step="0.05"
+                                       oninput="document.getElementById('aging_random_max_val').textContent = this.value">
+                                <span class="range-value" id="aging_random_max_val">0.5</span>
+                            </div>
+                            <small style="color: #666;">最老程度（推荐：0.3-0.5 = 中度老化）</small>
+                        </div>
+                        <p style="margin-top: 10px; padding: 8px; background: #fff; border-radius: 4px; font-size: 0.9em; color: #666;">
+                            💡 <strong>推荐设置：</strong>0.0-0.5，覆盖从全新到中度老化的完整范围，适合训练鲁棒的检测模型
+                        </p>
+                    </div>
+
+                    <details style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                        <summary style="cursor: pointer; font-weight: bold; color: #666;">⚙️ 高级：材料老化速率系数</summary>
+                        <div style="padding-top: 10px;">
+                            <div class="param-item">
+                                <label>太阳能帆板速率</label>
+                                <input type="number" id="aging_rate_solar_panel" value="2.0" min="0.1" max="5.0" step="0.1" style="width: 100%;">
+                                <small style="color: #999;">紫外线辐射最强，老化最快（推荐: 2.0）</small>
+                            </div>
+                            <div class="param-item">
+                                <label>多层绝缘材料速率</label>
+                                <input type="number" id="aging_rate_mli" value="1.5" min="0.1" max="5.0" step="0.1" style="width: 100%;">
+                                <small style="color: #999;">原子氧侵蚀（推荐: 1.5）</small>
+                            </div>
+                            <div class="param-item">
+                                <label>白色涂层速率</label>
+                                <input type="number" id="aging_rate_coating" value="1.2" min="0.1" max="5.0" step="0.1" style="width: 100%;">
+                                <small style="color: #999;">热循环+紫外线（推荐: 1.2）</small>
+                            </div>
+                            <div class="param-item">
+                                <label>金属表面速率</label>
+                                <input type="number" id="aging_rate_metal" value="0.5" min="0.1" max="5.0" step="0.1" style="width: 100%;">
+                                <small style="color: #999;">老化最慢（推荐: 0.5）</small>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- 📊 科学分析与数据导出 -->
+                <div class="param-section">
+                    <h3>📊 科学分析与数据导出</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 自动评估图像质量并导出科学数据，用于研究和分析
+                    </p>
+
+                    <!-- 图像质量评估 -->
+                    <h4 style="color: #4CAF50; margin-bottom: 10px; font-size: 1em;">📈 图像质量评估</h4>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用质量评估</strong>
+                            <small>渲染完成后自动分析图像质量指标</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_quality_assessment">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div style="background: #e8f5e9; border-left: 4px solid #4CAF50; padding: 15px; margin: 15px 0; border-radius: 5px; font-size: 0.9em;">
+                        <strong style="color: #2E7D32;">✅ 支持的质量指标</strong>
+                        <ul style="margin: 10px 0 0 20px; color: #666;">
+                            <li><strong>PSNR</strong>（峰值信噪比）: >30dB为良好，>40dB为优秀</li>
+                            <li><strong>SSIM</strong>（结构相似性）: >0.90为良好，>0.95为优秀</li>
+                            <li><strong>SNR</strong>（信噪比）: 评估信号与噪声比例</li>
+                            <li><strong>噪声分析</strong>: 多维度噪声水平评估</li>
+                            <li><strong>对比度分析</strong>: RMS、Michelson、动态范围</li>
+                        </ul>
+                        <div style="margin-top: 10px; color: #666;">
+                            💡 评估结果将保存为JSON和CSV格式
+                        </div>
+                    </div>
+
+                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- 科学数据导出 -->
+                    <h4 style="color: #9C27B0; margin-bottom: 10px; font-size: 1em;">💾 科学数据导出</h4>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用数据导出</strong>
+                            <small>自动导出渲染参数和质量指标（CSV/JSON格式）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_scientific_export">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div style="background: #f3e5f5; border-left: 4px solid #9C27B0; padding: 15px; margin: 15px 0; border-radius: 5px; font-size: 0.9em;">
+                        <strong style="color: #6A1B9A;">📦 导出文件说明</strong>
+                        <ul style="margin: 10px 0 0 20px; color: #666;">
+                            <li><strong>render_parameters.csv/json</strong>: 所有渲染参数（含单位）</li>
+                            <li><strong>quality_metrics.csv/json</strong>: 图像质量指标</li>
+                            <li><strong>batch_summary.csv</strong>: 批量渲染汇总</li>
+                        </ul>
+                        <div style="margin-top: 10px; color: #666;">
+                            💡 数据可直接导入Excel、MATLAB、Python进行分析
+                        </div>
+                    </div>
+
+                    <div class="param-item">
+                        <label>导出目录（可选）</label>
+                        <input type="text" id="export_output_dir" placeholder="留空则使用 output_dir/scientific_data">
+                        <small style="color: #999;">指定数据导出目录，留空则自动创建</small>
+                    </div>
+                </div>
+
+                <!-- 色彩管理 -->
+                <div class="param-section">
+                    <h3>🎨 色彩管理</h3>
+
+                    <!-- 色彩管理总开关 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用色彩管理</strong>
+                            <small>控制色彩空间变换和对比度预设（关闭则使用Blender默认设置）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_color_management" checked onchange="toggleColorManagement()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 色彩管理参数（当开关启用时显示）-->
+                    <div id="color-management-params">
+                        <div class="param-item">
+                            <label>色彩空间（View Transform）</label>
+                            <select id="view_transform">
+                                <option value="Standard">Standard（标准）</option>
+                                <option value="Filmic">Filmic（电影级）</option>
+                                <option value="AgX" selected>AgX（推荐，新一代）</option>
+                                <option value="False Color">False Color（假色彩）</option>
+                                <option value="Raw">Raw（原始）</option>
+                            </select>
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                💡 AgX：最新色彩管理，高光细节最佳 | Filmic：经典电影级 | Standard：传统sRGB
+                            </small>
+                        </div>
+                        <div class="param-item">
+                            <label>对比度预设（Look）</label>
+                            <select id="look_preset">
+                                <option value="AgX - Base Contrast">Base Contrast</option>
+                                <option value="AgX - High Contrast">High Contrast</option>
+                                <option value="AgX - Punchy" selected>Punchy (推荐)</option>
+                                <option value="AgX - Very High Contrast">Very High Contrast</option>
+                            </select>
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                💡 注意：Look预设仅适用于AgX色彩空间
+                            </small>
+                        </div>
+                    <div class="param-item">
+                        <label>场景曝光（色彩管理阶段）</label>
+                        <div class="range-display">
+                            <input type="range" id="SCENE_EXPOSURE" value="0" min="-6" max="2" step="0.1"
+                                   oninput="document.getElementById('SCENE_EXPOSURE_val').textContent = this.value">
+                            <span class="range-value" id="SCENE_EXPOSURE_val">0.0</span>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 在渲染后立即应用（影响光效计算）| 负值压暗背景（-3到-4可实现纯黑背景）
+                        </small>
+                    </div>
+                    <div class="param-item">
+                        <label>合成器曝光（光效计算后）</label>
+                        <div class="range-display">
+                            <input type="range" id="exposure" value="0" min="-2" max="5" step="0.1"
+                                   oninput="document.getElementById('exposure_val').textContent = this.value">
+                            <span class="range-value" id="exposure_val">0.0</span>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 在光效计算后应用（不影响光效强度）| 太空场景建议 -1到0
+                        </small>
+                    </div>
+                    </div><!-- 色彩管理参数结束 -->
+                </div>
+
+                <!-- 光效控制 -->
+                <div class="param-section">
+                    <h3>✨ 光效控制</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 控制是否在图像中添加光效（雾化泛光）。关闭后输出纯净图像。
+                    </p>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用光效（雾化泛光）</strong>
+                            <small>为高亮区域添加柔和光晕效果</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_glare1">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div style="margin-top: 12px; padding: 12px; background: #f8f9fa; border-radius: 5px; font-size: 0.9em;">
+                        <strong style="color: #667eea;">💡 说明：</strong>
+                        <ul style="margin: 8px 0 0 20px; color: #666;">
+                            <li>✅ 启用：图像包含光效，适合真实场景模拟</li>
+                            <li>❌ 关闭：纯净图像，无光效，适合与真值图对比</li>
+                        </ul>
+                    </div>
+
+                    <!-- 雾化泛光参数（当启用光效时显示）-->
+                    <div id="glare-params" style="margin-top: 20px;">
+                        <h4 style="color: #667eea; margin-bottom: 15px; border-bottom: 2px solid #667eea; padding-bottom: 5px;">
+                            🎛️ 雾化泛光参数
+                        </h4>
+
+                        <div class="param-item">
+                            <label>光晕亮度阈值</label>
+                            <div class="range-display">
+                                <input type="range" id="glare1_threshold" value="0.95" min="0" max="1" step="0.01"
+                                       oninput="document.getElementById('glare1_threshold_val').textContent = this.value">
+                                <span class="range-value" id="glare1_threshold_val">0.95</span>
+                            </div>
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                💡 只有亮度超过此值的像素才会产生光晕（0.0-1.0，推荐0.90-0.98）
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>光晕混合强度</label>
+                            <div class="range-display">
+                                <input type="range" id="glare1_mix" value="0.4" min="-1" max="2" step="0.1"
+                                       oninput="document.getElementById('glare1_mix_val').textContent = this.value">
+                                <span class="range-value" id="glare1_mix_val">0.4</span>
+                            </div>
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                💡 混合强度：-1（替换）到 2（叠加），越高光晕越明显
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>光晕大小</label>
+                            <input type="number" id="glare1_size" value="4" min="1" max="20">
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                💡 光晕扩散范围：1（紧凑）到 20（极大范围）
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>前置模糊半径（像素）</label>
+                            <div class="range-display">
+                                <input type="range" id="blur_size_pre_glare" value="6" min="0" max="32" step="1"
+                                       oninput="document.getElementById('blur_size_pre_glare_val').textContent = this.value == 0 ? '禁用' : this.value + ' px'">
+                                <span class="range-value" id="blur_size_pre_glare_val">6 px</span>
+                            </div>
+                            <small style="color: #999;">
+                                💡 模糊越大，亮区面积越大；建议 4-12<br>
+                                <strong>0 = 禁用模糊</strong>（直接使用清晰图计算光效，更锐利）
+                            </small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>光效叠加强度（Mix Fac）</label>
+                            <div class="range-display">
+                                <input type="range" id="glare_mix_strength" value="1.0" min="0" max="1" step="0.05"
+                                       oninput="document.getElementById('glare_mix_strength_val').textContent = this.value">
+                                <span class="range-value" id="glare_mix_strength_val">1.0</span>
+                            </div>
+                            <small style="color: #999;">0=不叠加，1=完全叠加，可微调光晕强度</small>
+                        </div>
+
+                        <div class="toggle-switch" style="margin-top: 15px;">
+                            <div class="toggle-label">
+                                <strong>启用 ColorRamp 压制</strong>
+                                <small>压黑提亮，过滤弱光晕（关闭可获得更强光效）</small>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="enable_glare_colorramp" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="param-item">
+                            <label>ColorRamp 黑场位置</label>
+                            <div class="range-display">
+                                <input type="range" id="glare_ramp_shadow_position" value="0.15" min="0" max="0.5" step="0.01"
+                                       oninput="document.getElementById('glare_ramp_shadow_position_val').textContent = this.value">
+                                <span class="range-value" id="glare_ramp_shadow_position_val">0.15</span>
+                            </div>
+                            <small style="color: #999;">越靠近 0，越多暗部被压制为纯黑</small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>ColorRamp 白场位置</label>
+                            <div class="range-display">
+                                <input type="range" id="glare_ramp_highlight_position" value="0.85" min="0.2" max="1" step="0.01"
+                                       oninput="document.getElementById('glare_ramp_highlight_position_val').textContent = this.value">
+                                <span class="range-value" id="glare_ramp_highlight_position_val">0.85</span>
+                            </div>
+                            <small style="color: #999;">越靠近 1，越只有极亮部分才触发光晕</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 镜头光晕效果 -->
+                <div class="param-section">
+                    <h3>🌟 镜头光晕（Lens Flare）</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 模拟真实相机镜头的光晕和鬼影效果（强光源产生的光学伪影）
+                    </p>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用镜头光晕</strong>
+                            <small>模拟镜头内部反射产生的鬼影效果</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_lens_flare">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item">
+                        <label>光晕强度</label>
+                        <div class="range-display">
+                            <input type="range" id="lens_flare_intensity" value="0.3" min="0.0" max="1.0" step="0.05"
+                                   oninput="document.getElementById('lens_flare_intensity_val').textContent = this.value">
+                            <span class="range-value" id="lens_flare_intensity_val">0.3</span>
+                        </div>
+                        <small style="color: #999;">光晕叠加到原图的强度（0=无效果，1=完全叠加）</small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>光晕阈值（Threshold）</label>
+                        <div class="range-display">
+                            <input type="range" id="lens_flare_threshold" value="0.7" min="0.3" max="1.0" step="0.05"
+                                   oninput="document.getElementById('lens_flare_threshold_val').textContent = this.value">
+                            <span class="range-value" id="lens_flare_threshold_val">0.7</span>
+                        </div>
+                        <small style="color: #999;">
+                            只有亮度超过此值的像素才会产生鬼影（建议0.5-0.8）
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>鬼影数量（Ghosts）</label>
+                        <div class="range-display">
+                            <input type="range" id="lens_flare_ghosts" value="4" min="2" max="8" step="1"
+                                   oninput="document.getElementById('lens_flare_ghosts_val').textContent = this.value">
+                            <span class="range-value" id="lens_flare_ghosts_val">4</span>
+                        </div>
+                        <small style="color: #999;">镜头内部反射产生的鬼影数量</small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>鬼影分散度（Dispersal）</label>
+                        <div class="range-display">
+                            <input type="range" id="lens_flare_dispersal" value="0.3" min="0.0" max="1.0" step="0.05"
+                                   oninput="document.getElementById('lens_flare_dispersal_val').textContent = this.value">
+                            <span class="range-value" id="lens_flare_dispersal_val">0.3</span>
+                        </div>
+                        <small style="color: #999;">鬼影的色彩分散程度（色差效果）</small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>鬼影扩散范围（Size）</label>
+                        <div class="range-display">
+                            <input type="range" id="lens_flare_size" value="8" min="1" max="9" step="1"
+                                   oninput="document.getElementById('lens_flare_size_val').textContent = this.value">
+                            <span class="range-value" id="lens_flare_size_val">8</span>
+                        </div>
+                        <small style="color: #999;">
+                            💡 鬼影的扩散范围：1（最小，紧凑）到 9（最大，扩散）<br>
+                            <strong>这是控制鬼影范围的关键参数！</strong>建议: 2-4（小范围）
+                        </small>
+                    </div>
+
+                    <!-- 每帧随机模式（新增）-->
+                    <!-- 每帧随机模式 -->
+                    <div class="random-mode-compact">
+                        <div class="random-toggle">
+                            <strong>每帧随机</strong>
+                            <label class="switch">
+                                <input type="checkbox" id="lens_flare_intensity_random">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="range-inputs">
+                            <label>Min:</label>
+                            <input type="number" id="lens_flare_intensity_min" value="0.1" min="0.0" max="1.0" step="0.05">
+                            <label>Max:</label>
+                            <input type="number" id="lens_flare_intensity_max" value="0.5" min="0.0" max="1.0" step="0.05">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 相机传感器模拟 -->
+                <div class="param-section">
+                    <h3>📷 相机传感器模拟</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 模拟真实数字相机传感器的噪点和热像素（长曝光/高ISO效果）
+                    </p>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用传感器噪声</strong>
+                            <small>物理准确的噪声模型：散粒噪声（泊松）+ 读出噪声（高斯）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="sensor_noise_enabled">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item">
+                        <label>散粒噪声强度 (Shot Noise)</label>
+                        <div class="range-display">
+                            <input type="range" id="shot_noise_scale" value="0.01" min="0.0" max="0.1" step="0.001"
+                                   oninput="document.getElementById('shot_noise_scale_val').textContent = this.value">
+                            <span class="range-value" id="shot_noise_scale_val">0.01</span>
+                        </div>
+                        <small style="color: #999;">泊松分布噪声，与像素亮度成正比（模拟光子到达的随机性）</small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>读出噪声强度 (Read Noise)</label>
+                        <div class="range-display">
+                            <input type="range" id="read_noise_std" value="0.005" min="0.0" max="0.05" step="0.001"
+                                   oninput="document.getElementById('read_noise_std_val').textContent = this.value">
+                            <span class="range-value" id="read_noise_std_val">0.005</span>
+                        </div>
+                        <small style="color: #999;">高斯分布噪声，固定强度（模拟电子电路噪声）</small>
+                    </div>
+
+                    <!-- 噪声随机模式（新增）-->
+                    <!-- 散粒噪声随机模式 -->
+                    <div class="random-mode-compact">
+                        <div class="random-toggle">
+                            <strong>散粒噪声随机</strong>
+                            <label class="switch">
+                                <input type="checkbox" id="shot_noise_scale_random">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="range-inputs">
+                            <label>Min:</label>
+                            <input type="number" id="shot_noise_scale_min" value="0.005" min="0.0" max="0.1" step="0.001">
+                            <label>Max:</label>
+                            <input type="number" id="shot_noise_scale_max" value="0.05" min="0.0" max="0.1" step="0.001">
+                        </div>
+                    </div>
+
+                    <!-- 读出噪声随机模式 -->
+                    <div class="random-mode-compact">
+                        <div class="random-toggle">
+                            <strong>读出噪声随机</strong>
+                            <label class="switch">
+                                <input type="checkbox" id="read_noise_std_random">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="range-inputs">
+                            <label>Min:</label>
+                            <input type="number" id="read_noise_std_min" value="0.002" min="0.0" max="0.05" step="0.001">
+                            <label>Max:</label>
+                            <input type="number" id="read_noise_std_max" value="0.02" min="0.0" max="0.05" step="0.001">
+                        </div>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用热像素（坏点）</strong>
+                            <small>模拟传感器坏点（长曝光时的亮点）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="sensor_hot_pixels">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item">
+                        <label>热像素密度</label>
+                        <div class="range-display">
+                            <input type="range" id="sensor_hot_pixels_amount" value="0.001" min="0.0" max="0.01" step="0.0001"
+                                   oninput="document.getElementById('sensor_hot_pixels_amount_val').textContent = this.value">
+                            <span class="range-value" id="sensor_hot_pixels_amount_val">0.001</span>
+                        </div>
+                        <small style="color: #999;">热像素的密度（0.001=每千像素1个坏点）</small>
+                    </div>
+                </div>
+
+                <!-- 光学色散和运动模糊 -->
+                <div class="param-section">
+                    <h3>🌈 光学色散 & 💨 运动模糊</h3>
+
+                    <!-- 光学色散 -->
+                    <div style="margin-bottom: 25px;">
+                        <h4 style="color: #666; font-size: 1em; margin-bottom: 10px;">光学色散（Chromatic Aberration）</h4>
+                        <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                            💡 模拟镜头色散效果，在高反差边缘产生红蓝溢色（太空望远镜常见现象）
+                        </p>
+
+                        <div class="toggle-switch">
+                            <div class="toggle-label">
+                                <strong>启用光学色散</strong>
+                                <small>在亮边缘产生红蓝溢色效果</small>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="enable_chromatic_aberration">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="param-item">
+                            <label>色散强度（Dispersion）</label>
+                            <div class="range-display">
+                                <input type="range" id="chromatic_aberration_dispersion" value="0.01" min="0.0" max="0.1" step="0.001"
+                                       oninput="document.getElementById('chromatic_aberration_dispersion_val').textContent = this.value">
+                                <span class="range-value" id="chromatic_aberration_dispersion_val">0.01</span>
+                            </div>
+                            <small style="color: #999;">色散强度（0=无色散，0.02=明显，0.1=极强）</small>
+                        </div>
+
+                        <!-- 色散随机模式（新增）-->
+                        <!-- 色散随机模式 -->
+                        <div class="random-mode-compact">
+                            <div class="random-toggle">
+                                <strong>每帧随机</strong>
+                                <label class="switch">
+                                    <input type="checkbox" id="chromatic_aberration_random">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="range-inputs">
+                                <label>Min:</label>
+                                <input type="number" id="chromatic_aberration_min" value="0.005" min="0.0" max="0.1" step="0.001">
+                                <label>Max:</label>
+                                <input type="number" id="chromatic_aberration_max" value="0.03" min="0.0" max="0.1" step="0.001">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 运动模糊 -->
+                    <div style="border-top: 1px solid #eee; padding-top: 20px;">
+                        <h4 style="color: #666; font-size: 1em; margin-bottom: 10px;">运动模糊（Motion Blur）</h4>
+                        <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                            💡 模拟相机快门开启期间物体运动产生的拖影效果（卫星高速运动时的真实现象）
+                        </p>
+
+                        <div class="toggle-switch">
+                            <div class="toggle-label">
+                                <strong>启用运动模糊</strong>
+                                <small>模拟快门期间的运动拖影</small>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="enable_motion_blur">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="param-item">
+                            <label>快门时间（Shutter）</label>
+                            <div class="range-display">
+                                <input type="range" id="motion_blur_shutter" value="0.5" min="0.0" max="1.0" step="0.05"
+                                       oninput="document.getElementById('motion_blur_shutter_val').textContent = this.value">
+                                <span class="range-value" id="motion_blur_shutter_val">0.5</span>
+                            </div>
+                            <small style="color: #999;">快门开启时间（0.5=半帧，1.0=全帧，越大模糊越强）</small>
+                        </div>
+
+                        <div class="param-item">
+                            <label>运动模糊位置</label>
+                            <select id="motion_blur_position" style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ddd;">
+                                <option value="CENTER">CENTER - 中心（默认）</option>
+                                <option value="START">START - 起始位置</option>
+                                <option value="END">END - 结束位置</option>
+                            </select>
+                            <small style="color: #999;">运动模糊的采样位置（CENTER最自然）</small>
+                        </div>
+
+                        <!-- 快门时间随机模式（新增）-->
+                        <!-- 快门时间随机模式 -->
+                        <div class="random-mode-compact">
+                            <div class="random-toggle">
+                                <strong>每帧随机</strong>
+                                <label class="switch">
+                                    <input type="checkbox" id="motion_blur_shutter_random">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="range-inputs">
+                                <label>Min:</label>
+                                <input type="number" id="motion_blur_shutter_min" value="0.3" min="0.0" max="1.0" step="0.05">
+                                <label>Max:</label>
+                                <input type="number" id="motion_blur_shutter_max" value="0.8" min="0.0" max="1.0" step="0.05">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- 渲染流程可视化 -->
+                <div class="param-section">
+                    <h3>🔍 渲染流程可视化（Pipeline Visualization）</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 输出每个处理阶段的中间结果图像到 Debug_Pipeline/ 目录<br>
+                        📸 包含：原始渲染、模糊、光效、对比度、镜头光晕、色散等10个阶段<br>
+                        📄 自动生成交互式HTML对比页面
+                    </p>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用流程可视化</strong>
+                            <small>调试和理解图像处理流程</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_pipeline_visualization">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item" style="margin-top: 20px;">
+                        <label style="font-weight: bold;">可视化帧号（Visualization Frames）</label>
+                        <input type="text" id="visualization_frames" placeholder="例如: 1,5,10 或留空表示全部帧"
+                               style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 输入要可视化的帧号，用逗号分隔（如: 1,5,10）<br>
+                            💡 留空则对所有帧启用（会生成大量文件）<br>
+                            ⚠️ 每帧生成10个PNG + 1个HTML，建议只对少数帧启用
+                        </small>
+                    </div>
+
+                    <div style="background: #f0f8ff; padding: 15px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #4CAF50;">
+                        <strong style="color: #2196F3;">📊 输出阶段说明：</strong>
+                        <ul style="margin: 10px 0 0 20px; color: #666; font-size: 0.9em; line-height: 1.8;">
+                            <li><strong>01_raw_render</strong> - 原始渲染（无后处理）</li>
+                            <li><strong>02_blur_pre_glare</strong> - 前置模糊（融合帆板细节）</li>
+                            <li><strong>03_brightness_mask</strong> - 亮度遮罩（>95%保留）</li>
+                            <li><strong>04_glare_effect</strong> - 纯光效（雾化光晕）</li>
+                            <li><strong>05_with_glare</strong> - 叠加光效</li>
+                            <li><strong>07_contrast</strong> - 对比度增强</li>
+                            <li><strong>08_lens_flare</strong> - 镜头光晕</li>
+                            <li><strong>09_chromatic</strong> - 光学色散</li>
+                            <li><strong>10_before_noise</strong> - 噪声前</li>
+                            <li><strong>11_final</strong> - 最终结果</li>
+                        </ul>
+                        <p style="margin-top: 10px; color: #666; font-size: 0.9em;">
+                            📂 输出位置: <code>输出目录/Debug_Pipeline/0001/comparison.html</code>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Cycles 渲染设置 -->
+                <div class="param-section">
+                    <h3>🔆 Cycles 渲染设置</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 控制 Cycles 光线追踪引擎的高级渲染参数
+                    </p>
+
+                    <!-- 透明阴影 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🌫️ 透明阴影（Transparent Shadows）</strong>
+                            <small>透明材质投射真实阴影（如玻璃、薄纱）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_transparent_shadows">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div style="background: #f0f8ff; padding: 10px; border-radius: 5px; margin: 10px 0 15px 0;">
+                        <p style="color: #666; font-size: 0.85em; margin: 0;">
+                            <strong>说明：</strong>关闭时透明物体投射不透明黑色阴影；开启后阴影会根据材质透明度和颜色产生真实透光效果。
+                        </p>
+                    </div>
+
+                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- 光程设置 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🔆 光程设置（Light Paths）</strong>
+                            <small>自定义光线反弹次数，影响间接光照质量</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_light_paths">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div style="background: #fff3cd; padding: 10px; border-radius: 5px; margin: 10px 0 15px 0;">
+                        <p style="color: #856404; font-size: 0.85em; margin: 0;">
+                            <strong>⚠️ 性能提示：</strong>反弹次数越多，渲染时间越长。太空场景推荐使用默认值。
+                        </p>
+                    </div>
+
+                    <!-- 光程详细参数 -->
+                    <div id="light_paths_params" style="display: none;">
+                        <div style="background: #e8f4f8; padding: 15px; border-radius: 8px; border-left: 3px solid #667eea;">
+                            <h4 style="margin-bottom: 15px; color: #667eea;">⚙️ 光程参数</h4>
+
+                            <div class="param-item">
+                                <label>总反弹次数 (Max Bounces)</label>
+                                <input type="number" id="light_path_max_bounces" value="8" min="0" max="128" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 光线总反弹次数（1-128，太空场景推荐8）
+                                </small>
+                            </div>
+
+                            <div class="param-item">
+                                <label>漫反射反弹 (Diffuse)</label>
+                                <input type="number" id="light_path_diffuse_bounces" value="2" min="0" max="128" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 漫反射表面反弹（卫星多为金属，推荐2）
+                                </small>
+                            </div>
+
+                            <div class="param-item">
+                                <label>光泽反弹 (Glossy)</label>
+                                <input type="number" id="light_path_glossy_bounces" value="4" min="0" max="128" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 金属光泽表面反弹（推荐4）
+                                </small>
+                            </div>
+
+                            <div class="param-item">
+                                <label>透射反弹 (Transmission)</label>
+                                <input type="number" id="light_path_transmission_bounces" value="8" min="0" max="128" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 玻璃等透明材质反弹（推荐8）
+                                </small>
+                            </div>
+
+                            <div class="param-item">
+                                <label>体积反弹 (Volume)</label>
+                                <input type="number" id="light_path_volume_bounces" value="0" min="0" max="128" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 体积散射反弹（太空无大气，推荐0）
+                                </small>
+                            </div>
+
+                            <div class="param-item">
+                                <label>透明反弹 (Transparent)</label>
+                                <input type="number" id="light_path_transparent_bounces" value="8" min="0" max="128" step="1">
+                                <small style="color: #999; display: block; margin-top: 5px;">
+                                    💡 透明材质反弹（推荐8）
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 高对比度（Crush Blacks） -->
+                <div class="param-section">
+                    <h3>🎭 高对比度（Crush Blacks）</h3>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                        💡 模拟真实太空环境：无大气散射，极亮高光+纯黑阴影
+                    </p>
+
+                    <!-- 颜色校正 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用颜色校正（Lift/Gamma/Gain）</strong>
+                            <small>压黑暗部，提亮高光</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_color_correction">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item">
+                        <label>Lift - 暗部偏移（负数压暗）</label>
+                        <input type="number" id="contrast_lift" value="-0.15" min="-1" max="1" step="0.05">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 负数压暗（模拟无大气散射），正数提亮，0为中性
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>Gamma - 中间调（&gt;1 提亮）</label>
+                        <input type="number" id="contrast_gamma" value="1.15" min="0.1" max="3.0" step="0.05">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 1.0为中性，&gt;1提亮，&lt;1压暗
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>Gain - 高光提亮（&gt;1 更亮）</label>
+                        <input type="number" id="contrast_gain" value="1.25" min="0.1" max="3.0" step="0.05">
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 1.0为中性，&gt;1提亮（模拟强烈阳光），&lt;1压暗
+                        </small>
+                    </div>
+
+                    <hr style="margin: 15px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- RGB曲线 -->
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>启用RGB曲线（S曲线增强对比）</strong>
+                            <small>通过曲线控制实现更强的对比度</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_rgb_curves">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="param-item">
+                        <label>暗部控制点（输入 → 输出）</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div>
+                                <small style="color: #999;">输入位置</small>
+                                <input type="number" id="curve_shadow_input" value="0.25" min="0" max="1" step="0.05">
+                            </div>
+                            <div>
+                                <small style="color: #999;">输出强度（压暗）</small>
+                                <input type="number" id="curve_shadow_output" value="0.12" min="0" max="1" step="0.01">
+                            </div>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 输出值越小，暗部越接近纯黑
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>亮部控制点（输入 → 输出）</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div>
+                                <small style="color: #999;">输入位置</small>
+                                <input type="number" id="curve_highlight_input" value="0.75" min="0" max="1" step="0.05">
+                            </div>
+                            <div>
+                                <small style="color: #999;">输出强度（提亮）</small>
+                                <input type="number" id="curve_highlight_output" value="0.88" min="0" max="1" step="0.01">
+                            </div>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 输出值越大，亮部越接近纯白
+                        </small>
+                    </div>
+
+                    <hr style="margin: 15px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                    <!-- Alpha遮罩边缘保护 -->
+                    <div style="background: #fff3cd; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+                        <strong style="color: #856404;">🛡️ Alpha遮罩边缘保护</strong>
+                        <p style="color: #856404; font-size: 0.85em; margin-top: 5px;">
+                            消除高对比度增强时产生的黑色轮廓和突兀黑色块
+                        </p>
+                    </div>
+
+                    <div class="param-item">
+                        <label>边缘保护强度（腐蚀距离）</label>
+                        <div class="range-display">
+                            <input type="range" id="edge_erode_distance" value="1" min="0" max="5" step="1"
+                                   oninput="document.getElementById('edge_erode_value').textContent = this.value + ' px'">
+                            <span class="range-value" id="edge_erode_value">1 px</span>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 向内收缩遮罩，保护边缘像素不受对比度影响（0=无保护，1=推荐，2-3=细节场景）
+                        </small>
+                    </div>
+
+                    <div class="param-item">
+                        <label>边缘柔和度（羽化范围）</label>
+                        <div class="range-display">
+                            <input type="range" id="edge_blur_size" value="5" min="0" max="10" step="1"
+                                   oninput="document.getElementById('edge_blur_value').textContent = this.value + ' px'">
+                            <span class="range-value" id="edge_blur_value">5 px</span>
+                        </div>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            💡 模糊遮罩边界，消除突兀黑色块（0=硬边界，5=推荐，7-10=极度柔和）
+                        </small>
+                    </div>
+
+                    <div style="background: #d1ecf1; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                        <small style="color: #0c5460;">
+                            <strong>💡 推荐组合：</strong><br>
+                            • 标准场景：腐蚀1px + 羽化5px<br>
+                            • 细节丰富：腐蚀2px + 羽化5px<br>
+                            • 极端对比：腐蚀1px + 羽化7px
+                        </small>
+                    </div>
+                </div>
+
+                <!-- 输出设置与控制 -->
+                <div class="param-section">
+                    <h3>💾 输出设置 & 📤 输出控制</h3>
+
+                    <!-- 输出设置 -->
+                    <div style="margin-bottom: 25px;">
+                        <h4 style="color: #666; font-size: 1em; margin-bottom: 15px;">输出设置</h4>
+                        <div class="param-item">
+                            <label>Blender场景文件（.blend）</label>
+                            <input type="text" id="blend_file" placeholder="E:\Code\blender\scene.blend">
+                            <small style="color: #999; display: block; margin-top: 5px;">
+                                💡 指定包含卫星模型的.blend场景文件路径（必须）
+                            </small>
+                        </div>
+                        <div class="param-item">
+                            <label>输出目录</label>
+                            <input type="text" id="output_dir" value="E:\jr\1\1.l">
+                        </div>
+                    </div>
+
+                    <!-- 输出控制 -->
+                    <div style="border-top: 1px solid #eee; padding-top: 20px;">
+                        <h4 style="color: #666; font-size: 1em; margin-bottom: 10px;">输出控制</h4>
+                        <p style="color: #999; font-size: 0.9em; margin-bottom: 15px;">
+                            💡 选择需要的输出类型，关闭不需要的可大幅提升渲染速度
+                        </p>
+
+                        <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🔧 AI降噪器（OPTIX）</strong>
+                            <small>RTX GPU专用降噪，提高低采样渲染质量</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_denoising" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🎨 彩色PNG</strong>
+                            <small>用于YOLO标注和常规查看</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_color" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>⚫ 黑白PNG</strong>
+                            <small>灰度图像</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_bw" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>✨ 纯净真值图</strong>
+                            <small>无光效噪点的黑白真值图（Ground Truth）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_bw_clean" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🎭 二值掩码</strong>
+                            <small>背景黑色，物体纯白（用于实例分割）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_mask">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🌈 EXR HDR</strong>
+                            <small>32-bit浮点高动态范围图像</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_exr" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>➡️ 运动矢量（光流真值）</strong>
+                            <small>稠密光流真值，EXR格式，用于运动估计</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_motion_vector">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🔷 表面法线（位姿估计）</strong>
+                            <small>相机空间法线，EXR格式，可提升位姿精度12-18%</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_normal">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>📏 深度图（Depth Map）</strong>
+                            <small>深度信息，用于深度估计和3D重建</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_depth">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- 深度图格式选项（仅在启用深度图时显示） -->
+                    <div id="depth_options" style="display: none; margin-left: 20px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                        <div class="form-group">
+                            <label>深度图格式：</label>
+                            <select id="depth_format">
+                                <option value="PNG">PNG (16位归一化, 适合可视化)</option>
+                                <option value="EXR">EXR (32位浮点, 适合精确计算)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="depth_normalize_group">
+                            <label>
+                                <input type="checkbox" id="depth_normalize" checked>
+                                自动归一化 (PNG格式)
+                            </label>
+                            <small style="display: block; color: #666; margin-top: 5px;">
+                                启用：自动映射到0-65535<br>
+                                禁用：需手动设置最大深度
+                            </small>
+                        </div>
+                        <div class="form-group" id="depth_max_distance_group" style="display: none;">
+                            <label>最大深度距离 (米)：</label>
+                            <input type="number" id="depth_max_distance" value="1000" min="10" max="10000" step="10">
+                            <small style="color: #666;">深度值将映射到 0-此值 范围</small>
+                        </div>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🏷️ YOLO标签（2D bbox）</strong>
+                            <small>2D bbox标注文件</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_labels" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>📦 OBB 3D标签</strong>
+                            <small>Oriented Bounding Box（3D朝向包围盒）标签</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_obb">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>📐 OBB 2D投影标签</strong>
+                            <small>8个角点的图像坐标，不需要相机参数即可可视化（推荐）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_obb_2d">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>🛰️ 整体卫星包围盒标签</strong>
+                            <small>将所有对象包裹在一个大 bbox，追加到 YOLO 标签末尾</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_global_bbox">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="param-item" style="margin-top: -5px;">
+                        <label>整体包围盒 Class ID</label>
+                        <input type="number" id="global_bbox_class_id" value="99" min="0" max="999" step="1">
+                        <small style="color:#999;">保持与训练集“整体卫星”类别ID一致</small>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>📊 面积比例统计</strong>
+                            <small>帆板/部件像素统计（计算密集，默认关闭）</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_area_ratio">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-switch">
+                        <div class="toggle-label">
+                            <strong>📍 位置姿态数据</strong>
+                            <small>保存每帧的目标位置、姿态和相机位置到CSV</small>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="enable_pose_data">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🏷️ 物体配置编辑器 (YOLO + 材料老化) -->
+            <div class="card" style="margin-top: 20px;">
+                <h3>🏷️ 物体配置（YOLO标签 + 材料类型）</h3>
+                <small style="color: #666; display: block; margin-bottom: 15px;">
+                    配置物体的YOLO类别ID和材料类型。Class ID留空则不输出YOLO标签，但仍可用于材料老化
+                </small>
+                <div class="param-group">
+                    <div id="obj-mapping-container" style="margin-bottom: 15px;">
+                        <!-- 映射列表将由 JavaScript 动态生成 -->
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
+                        <input type="text" id="new_obj_name" placeholder="物体名称 (如: Body)"
+                               style="flex: 1; min-width: 120px; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                        <input type="number" id="new_obj_class_id" placeholder="类别ID (可选)" min="0" max="999"
+                               style="width: 100px; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                        <select id="new_obj_material_type"
+                                style="width: 140px; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                            <option value="default">默认</option>
+                            <option value="solar_panel">太阳能帆板</option>
+                            <option value="mli">多层绝缘材料</option>
+                            <option value="coating">白色涂层</option>
+                            <option value="metal">金属表面</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="addObjectMapping()" style="white-space: nowrap;">
+                            ➕ 添加
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="saveConfig(false)">
+                    💾 保存配置（覆盖render_config.json）
+                </button>
+                <button class="btn btn-success" onclick="saveAsPreset()">
+                    📁 另存为预设...
+                </button>
+                <button class="btn btn-secondary" onclick="loadCurrentConfig()">
+                    🔄 重新加载
+                </button>
+            </div>
+
+            <!-- 渲染控制面板 -->
+            <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px; border-left: 4px solid #667eea;">
+                <h4 style="color: #667eea; margin-bottom: 15px;">🚀 一键渲染</h4>
+                <p style="color: #666; margin-bottom: 15px;">保存配置后，直接从Web界面启动Blender渲染</p>
+
+                <!-- 渲染按钮 -->
+                <div class="btn-group" style="margin-bottom: 15px;">
+                    <button id="start-render-btn" class="btn btn-success" onclick="startRender()">
+                        ▶️ 开始渲染
+                    </button>
+                    <button id="stop-render-btn" class="btn btn-danger" onclick="stopRender()" disabled>
+                        ⏹️ 停止渲染
+                    </button>
+                </div>
+
+                <!-- 渲染状态 -->
+                <div id="render-status-panel" style="display: none; margin-top: 15px; padding: 15px; background: white; border-radius: 8px; border: 2px solid #e0e0e0;">
+                    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                        <div id="render-status-icon" style="font-size: 24px; margin-right: 10px;">⏳</div>
+                        <div>
+                            <div id="render-status-message" style="font-weight: bold; color: #333;">准备中...</div>
+                            <div id="render-status-time" style="font-size: 0.9em; color: #666; margin-top: 5px;">--:--:--</div>
+                        </div>
+                    </div>
+
+                    <!-- 日志输出 -->
+                    <div style="margin-top: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <strong style="color: #667eea;">📋 渲染日志</strong>
+                            <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.9em;" onclick="clearRenderLogs()">清空</button>
+                        </div>
+                        <div id="render-logs" style="max-height: 300px; overflow-y: auto; padding: 10px; background: #000; color: #0f0; font-family: 'Courier New', monospace; font-size: 0.85em; border-radius: 5px; white-space: pre-wrap; word-wrap: break-word;">
+                            等待渲染开始...
+                        </div>
+                    </div>
+
+                    <!-- 实时图片预览 -->
+                    <div id="render-preview-section" style="margin-top: 15px; display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <strong style="color: #667eea;">🖼️ 实时预览</strong>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span id="preview-status" style="font-size: 0.9em; color: #666;">正在等待图片...</span>
+                                <!-- 切换按钮组 -->
+                                <div style="display: flex; gap: 5px; background: #e0e0e0; border-radius: 5px; padding: 3px; flex-wrap: wrap;">
+                                    <button class="preview-type-btn active" data-type="color" onclick="switchPreviewType('color')" style="padding: 5px 12px; border: none; border-radius: 3px; cursor: pointer; background: white; font-size: 0.85em; font-weight: 600;">
+                                        🎨 彩色
+                                    </button>
+                                    <button class="preview-type-btn" data-type="bw" onclick="switchPreviewType('bw')" style="padding: 5px 12px; border: none; border-radius: 3px; cursor: pointer; background: transparent; font-size: 0.85em; font-weight: 600;">
+                                        ⚫ 黑白
+                                    </button>
+                                    <button class="preview-type-btn" data-type="bw_clean" onclick="switchPreviewType('bw_clean')" style="padding: 5px 12px; border: none; border-radius: 3px; cursor: pointer; background: transparent; font-size: 0.85em; font-weight: 600;">
+                                        ✨ 真值图
+                                    </button>
+                                    <button class="preview-type-btn" data-type="exr" onclick="switchPreviewType('exr')" style="padding: 5px 12px; border: none; border-radius: 3px; cursor: pointer; background: transparent; font-size: 0.85em; font-weight: 600;">
+                                        🌈 EXR
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align: center; padding: 20px; background: #f8f9fa; border-radius: 8px; min-height: 200px; display: flex; align-items: center; justify-content: center; position: relative;">
+                            <img id="render-preview-image" src="" alt="渲染预览" style="max-width: 100%; max-height: 500px; border-radius: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: none;">
+                            <div id="preview-placeholder" style="color: #999;">
+                                <div style="font-size: 48px; margin-bottom: 10px;">📷</div>
+                                <div>等待第一张图片生成...</div>
+                            </div>
+                        </div>
+
+                        <!-- 翻页控件 -->
+                        <div id="preview-pagination" style="display: none; margin-top: 15px; padding: 10px; background: white; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <button id="prev-image-btn" onclick="previousImage()" class="btn btn-secondary" style="padding: 8px 16px;">
+                                    ◀ 上一张
+                                </button>
+                                <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                                    <span id="image-position" style="font-weight: bold; color: #667eea; font-size: 1.1em;">1 / 1</span>
+                                    <div style="display: flex; gap: 10px; font-size: 0.9em;">
+                                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                            <input type="checkbox" id="auto-latest-checkbox" checked onchange="toggleAutoLatest()" style="cursor: pointer;">
+                                            <span style="color: #666;">自动显示最新</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <button id="next-image-btn" onclick="nextImage()" class="btn btn-secondary" style="padding: 8px 16px;">
+                                    下一张 ▶
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 注意事项 -->
+                <div style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 5px; font-size: 0.9em; color: #856404;">
+                    ⚠️ 注意：<br>
+                    • 请在"输出设置"中指定包含卫星模型的<strong>.blend场景文件</strong>路径<br>
+                    • 确保BLENDER_PATH路径配置正确（在app_v2.py第24行）<br>
+                    • EXR文件是HDR格式，浏览器预览可能不准确，建议下载后用专业软件查看
+                </div>
+            </div>
+
+            <!-- 使用说明 -->
+            <div style="margin-top: 30px; padding: 20px; background: #fff3cd; border-radius: 10px; border-left: 4px solid #ffc107;">
+                <h4 style="color: #856404;">💡 使用说明</h4>
+                <ol style="margin-top: 10px; color: #856404; line-height: 1.8;">
+                    <li>调节上方参数或点击快速预设</li>
+                    <li><strong>指定.blend场景文件</strong>（在"输出设置"中）</li>
+                    <li>点击"保存配置"生成 <code>render_config.json</code></li>
+                    <li><strong>方式1：</strong>点击"开始渲染"直接从Web界面启动渲染（推荐）</li>
+                    <li><strong>方式2：</strong>在Blender中打开并运行 <code>satellite.py</code></li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Tab 2: 预设管理 -->
+        <div id="presets-tab" class="tab-content">
+            <h2 style="margin-bottom: 20px;">📁 预设管理</h2>
+            <p style="color: #666; margin-bottom: 20px;">保存和管理多个配置预设，方便快速切换</p>
+
+            <div class="preset-list" id="preset-list">
+                <!-- 动态加载 -->
+            </div>
+        </div>
+
+        <!-- Tab 3: 渲染结果 -->
+        <div id="outputs-tab" class="tab-content">
+            <h2 style="margin-bottom: 20px;">🖼️ 渲染结果查看器</h2>
+            <p style="color: #666; margin-bottom: 20px;">查看已渲染的图像</p>
+
+            <div class="output-grid" id="output-grid">
+                <!-- 动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 保存预设模态框 -->
+    <div id="save-preset-modal" class="modal">
+        <div class="modal-content">
+            <h3>📁 另存为预设</h3>
+            <input type="text" id="preset-name-input" placeholder="输入预设名称...">
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="confirmSavePreset()">保存</button>
+                <button class="btn btn-secondary" onclick="closeSavePresetModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知 -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // ===== 辅助函数：Sun角度显示更新 =====
+        function updateSunAngleDisplay() {
+            const angleRad = parseFloat(document.getElementById('SUN_ANGLE').value);
+            const angleDeg = (angleRad * 180 / Math.PI).toFixed(2);
+            document.getElementById('SUN_ANGLE_val').textContent = `${angleRad.toFixed(4)} (${angleDeg}°)`;
+        }
+
+        // 切换光照模式
+        function toggleLightingMode() {
+            const mode = document.getElementById('lighting_mode').value;
+            const spaceParams = document.getElementById('space_params');
+            const studioParams = document.getElementById('studio_params');
+
+            if (mode === 'studio') {
+                spaceParams.style.display = 'none';
+                studioParams.style.display = 'block';
+            } else {
+                spaceParams.style.display = 'block';
+                studioParams.style.display = 'none';
+            }
+        }
+
+        // 切换Tab
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            event.target.classList.add('active');
+
+            // 加载对应数据
+            if (tabName === 'presets') {
+                loadPresetsList();
+            } else if (tabName === 'outputs') {
+                loadOutputsList();
+            }
+        }
+
+        // 收集配置
+        function collectConfig() {
+            try {
+                // 光照强度：根据随机模式决定使用哪个值
+                const lightEnergyRandom = document.getElementById('light_energy_random').checked;
+                let lightEnergy, enera, enerb;
+
+                if (lightEnergyRandom) {
+                    // 随机模式：使用新的min/max输入框
+                    enera = parseFloat(document.getElementById('light_energy_random_min').value);
+                    enerb = parseFloat(document.getElementById('light_energy_random_max').value);
+                    lightEnergy = null;
+                } else {
+                    // 固定模式：使用原有的ENERA/ENERB和LIGHT_ENERGY
+                    enera = parseFloat(document.getElementById('ENERA').value);
+                    enerb = parseFloat(document.getElementById('ENERB').value);
+                    lightEnergy = document.getElementById('LIGHT_ENERGY').value ? parseFloat(document.getElementById('LIGHT_ENERGY').value) : null;
+                }
+
+                return {
+                    RAD_FU: parseInt(document.getElementById('RAD_FU').value),
+                    RAD_CE: parseInt(document.getElementById('RAD_CE').value),
+                    ENERA: enera,
+                    ENERB: enerb,
+                    LIGHT_ENERGY: lightEnergy,
+                    light_energy_random: lightEnergyRandom,
+                    LIGHT_TYPE: "SUN",
+                    SUN_ANGLE: parseFloat(document.getElementById('SUN_ANGLE').value),
+                    LIGHT_DISTANCE: 10000.0,  // 保持默认值（已弃用，仅用于POINT类型）
+                    lighting_mode: document.getElementById('lighting_mode').value,
+                    studio_light_energy: parseFloat(document.getElementById('studio_light_energy').value),
+                    studio_fill_energy: parseFloat(document.getElementById('studio_fill_energy').value),
+                    studio_light_fu: parseInt(document.getElementById('studio_light_fu').value),
+                    studio_light_ce: parseInt(document.getElementById('studio_light_ce').value),
+
+                // 地球反射光
+                enable_earth_light: document.getElementById('enable_earth_light').checked,
+                earth_light_auto: document.getElementById('earth_light_auto').checked,
+                earth_light_energy: parseFloat(document.getElementById('earth_light_energy').value),
+                earth_light_energy_random: document.getElementById('earth_light_energy_random') ? document.getElementById('earth_light_energy_random').checked : false,
+                earth_light_energy_min: parseFloat(document.getElementById('earth_light_energy_min') ? document.getElementById('earth_light_energy_min').value : 20),
+                earth_light_energy_max: parseFloat(document.getElementById('earth_light_energy_max') ? document.getElementById('earth_light_energy_max').value : 200),
+                earth_light_color: [0.7, 0.85, 1.0],  // 固定蓝白色
+                earth_light_energy_base: parseFloat(document.getElementById('earth_light_energy_base').value),
+
+                // 相机设置
+                FOV: parseInt(document.getElementById('FOV').value),
+                enable_dof: document.getElementById('enable_dof').checked,
+                camera_fstop: parseFloat(document.getElementById('camera_fstop').value),
+                camera_focus_distance: parseFloat(document.getElementById('camera_focus_distance').value),
+                camera_autofocus: document.getElementById('camera_autofocus').checked,
+                camera_aperture_blades: parseInt(document.getElementById('camera_aperture_blades').value),
+                camera_focal_length: parseFloat(document.getElementById('camera_focal_length').value),
+                camera_sensor_width: parseFloat(document.getElementById('camera_sensor_width').value),
+                camera_sensor_fit: document.getElementById('camera_sensor_fit').value,
+                enable_lens_distortion: document.getElementById('enable_lens_distortion').checked,
+                lens_distortion_k1: 0.0,  // 使用默认值（前端暂未实现详细参数）
+                lens_distortion_k2: 0.0,  // 使用默认值
+                lens_distortion_dispersion: 0.0,  // 使用默认值
+
+                // 渲染参数
+                data_source: document.getElementById('data_source').value,
+
+                // SPEED+ 专用参数
+                speedplus_camera_position: [
+                    parseFloat(document.getElementById('speedplus_camera_x').value),
+                    parseFloat(document.getElementById('speedplus_camera_y').value),
+                    parseFloat(document.getElementById('speedplus_camera_z').value)
+                ],
+                speedplus_scale_factor: parseFloat(document.getElementById('speedplus_scale_factor').value),
+                speedplus_use_axis_conversion: document.getElementById('speedplus_use_axis_conversion').checked,
+
+                NUM: parseInt(document.getElementById('NUM').value),
+                START: parseInt(document.getElementById('START').value),
+                STEP: parseInt(document.getElementById('STEP').value),
+                resolution_x: parseInt(document.getElementById('resolution_x').value),
+                resolution_y: parseInt(document.getElementById('resolution_y').value),
+                samples: parseInt(document.getElementById('samples').value),
+
+                // 光效控制
+                enable_glare1: document.getElementById('enable_glare1').checked,
+                glare1_threshold: parseFloat(document.getElementById('glare1_threshold').value),
+                glare1_mix: parseFloat(document.getElementById('glare1_mix').value),
+                glare1_size: parseInt(document.getElementById('glare1_size').value),
+                blur_size_pre_glare: parseInt(document.getElementById('blur_size_pre_glare').value),
+                glare_mix_strength: parseFloat(document.getElementById('glare_mix_strength').value),
+                enable_glare_colorramp: document.getElementById('enable_glare_colorramp').checked,
+                glare_ramp_shadow_position: parseFloat(document.getElementById('glare_ramp_shadow_position').value),
+                glare_ramp_highlight_position: parseFloat(document.getElementById('glare_ramp_highlight_position').value),
+
+                // 色彩管理
+                enable_color_management: document.getElementById('enable_color_management').checked,
+                view_transform: document.getElementById('view_transform').value,
+                exposure: parseFloat(document.getElementById('exposure').value),
+                SCENE_EXPOSURE: parseFloat(document.getElementById('SCENE_EXPOSURE').value),
+                look_preset: document.getElementById('look_preset').value,
+                blend_file: document.getElementById('blend_file').value,
+                output_dir: document.getElementById('output_dir').value,
+
+                // 镜头光晕
+                enable_lens_flare: document.getElementById('enable_lens_flare').checked,
+                lens_flare_threshold: parseFloat(document.getElementById('lens_flare_threshold').value),
+                lens_flare_intensity: parseFloat(document.getElementById('lens_flare_intensity').value),
+                lens_flare_intensity_random: document.getElementById('lens_flare_intensity_random').checked,
+                lens_flare_intensity_min: parseFloat(document.getElementById('lens_flare_intensity_min').value),
+                lens_flare_intensity_max: parseFloat(document.getElementById('lens_flare_intensity_max').value),
+                lens_flare_ghosts: parseInt(document.getElementById('lens_flare_ghosts').value),
+                lens_flare_dispersal: parseFloat(document.getElementById('lens_flare_dispersal').value),
+                lens_flare_size: parseInt(document.getElementById('lens_flare_size').value),
+
+                // 相机传感器模拟
+                sensor_noise_enabled: document.getElementById('sensor_noise_enabled').checked,
+                shot_noise_scale: parseFloat(document.getElementById('shot_noise_scale').value),
+                shot_noise_scale_random: document.getElementById('shot_noise_scale_random').checked,
+                shot_noise_scale_min: parseFloat(document.getElementById('shot_noise_scale_min').value),
+                shot_noise_scale_max: parseFloat(document.getElementById('shot_noise_scale_max').value),
+                read_noise_std: parseFloat(document.getElementById('read_noise_std').value),
+                read_noise_std_random: document.getElementById('read_noise_std_random').checked,
+                read_noise_std_min: parseFloat(document.getElementById('read_noise_std_min').value),
+                read_noise_std_max: parseFloat(document.getElementById('read_noise_std_max').value),
+                sensor_hot_pixels: document.getElementById('sensor_hot_pixels').checked,
+                sensor_hot_pixels_amount: parseFloat(document.getElementById('sensor_hot_pixels_amount').value),
+
+                // 光学色散
+                enable_chromatic_aberration: document.getElementById('enable_chromatic_aberration').checked,
+                chromatic_aberration_dispersion: parseFloat(document.getElementById('chromatic_aberration_dispersion').value),
+                chromatic_aberration_random: document.getElementById('chromatic_aberration_random').checked,
+                chromatic_aberration_min: parseFloat(document.getElementById('chromatic_aberration_min').value),
+                chromatic_aberration_max: parseFloat(document.getElementById('chromatic_aberration_max').value),
+
+                // 运动模糊
+                enable_motion_blur: document.getElementById('enable_motion_blur').checked,
+                motion_blur_shutter: parseFloat(document.getElementById('motion_blur_shutter').value),
+                motion_blur_shutter_random: document.getElementById('motion_blur_shutter_random').checked,
+                motion_blur_shutter_min: parseFloat(document.getElementById('motion_blur_shutter_min').value),
+                motion_blur_shutter_max: parseFloat(document.getElementById('motion_blur_shutter_max').value),
+                motion_blur_position: document.getElementById('motion_blur_position').value,
+
+                // 物理准确光照系统
+                enable_physics_lighting: document.getElementById('enable_physics_lighting') ? document.getElementById('enable_physics_lighting').checked : false,
+                orbit_altitude_km: parseFloat(document.getElementById('orbit_altitude_km') ? document.getElementById('orbit_altitude_km').value : 400),
+                sun_distance_au: parseFloat(document.getElementById('sun_distance_au') ? document.getElementById('sun_distance_au').value : 1.0),
+                sun_elevation_angle: parseFloat(document.getElementById('sun_elevation_angle') ? document.getElementById('sun_elevation_angle').value : 0),
+
+                // 自适应采样策略
+                enable_adaptive_sampling: document.getElementById('enable_adaptive_sampling') ? document.getElementById('enable_adaptive_sampling').checked : false,
+                adaptive_target_quality: document.getElementById('adaptive_target_quality') ? document.getElementById('adaptive_target_quality').value : 'high',
+                adaptive_base_samples: parseInt(document.getElementById('adaptive_base_samples') ? document.getElementById('adaptive_base_samples').value : 256),
+
+                // 图像质量评估
+                enable_quality_assessment: document.getElementById('enable_quality_assessment') ? document.getElementById('enable_quality_assessment').checked : false,
+                quality_assessment_metrics: ['psnr', 'ssim', 'snr', 'noise', 'contrast'],
+
+                // 科学数据导出
+                enable_scientific_export: document.getElementById('enable_scientific_export') ? document.getElementById('enable_scientific_export').checked : false,
+                export_formats: ['csv', 'json'],
+                export_output_dir: document.getElementById('export_output_dir') ? document.getElementById('export_output_dir').value : '',
+
+                // 材料老化
+                enable_material_aging: document.getElementById('enable_material_aging').checked,
+                aging_mode: "ratio",  // 固定使用比例模式
+                aging_days: 365,  // 保持默认值
+                aging_ratio: parseFloat(document.getElementById('aging_ratio').value),
+                aging_random: document.getElementById('aging_random').checked,
+                aging_random_min: parseFloat(document.getElementById('aging_random_min').value),
+                aging_random_max: parseFloat(document.getElementById('aging_random_max').value),
+                aging_rate_solar_panel: parseFloat(document.getElementById('aging_rate_solar_panel').value),
+                aging_rate_mli: parseFloat(document.getElementById('aging_rate_mli').value),
+                aging_rate_coating: parseFloat(document.getElementById('aging_rate_coating').value),
+                aging_rate_metal: parseFloat(document.getElementById('aging_rate_metal').value),
+                aging_rate_default: 1.0,  // 保持默认值
+
+                // 渲染流程可视化
+                enable_pipeline_visualization: document.getElementById('enable_pipeline_visualization').checked,
+                visualization_frames: parseVisualizationFrames(document.getElementById('visualization_frames').value),
+
+                // 高对比度（Crush Blacks）
+                enable_color_correction: document.getElementById('enable_color_correction').checked,
+                contrast_lift: parseFloat(document.getElementById('contrast_lift').value),
+                contrast_gamma: parseFloat(document.getElementById('contrast_gamma').value),
+                contrast_gain: parseFloat(document.getElementById('contrast_gain').value),
+                enable_rgb_curves: document.getElementById('enable_rgb_curves').checked,
+                curve_shadow_input: parseFloat(document.getElementById('curve_shadow_input').value),
+                curve_shadow_output: parseFloat(document.getElementById('curve_shadow_output').value),
+                curve_highlight_input: parseFloat(document.getElementById('curve_highlight_input').value),
+                curve_highlight_output: parseFloat(document.getElementById('curve_highlight_output').value),
+
+                // Alpha遮罩边缘保护
+                edge_erode_distance: parseInt(document.getElementById('edge_erode_distance').value),
+                edge_blur_size: parseInt(document.getElementById('edge_blur_size').value),
+
+                // 渲染优化
+                enable_denoising: document.getElementById('enable_denoising').checked,
+
+                // 透明阴影
+                enable_transparent_shadows: document.getElementById('enable_transparent_shadows').checked,
+
+                // 光程设置
+                enable_light_paths: document.getElementById('enable_light_paths').checked,
+                light_path_max_bounces: parseInt(document.getElementById('light_path_max_bounces').value),
+                light_path_diffuse_bounces: parseInt(document.getElementById('light_path_diffuse_bounces').value),
+                light_path_glossy_bounces: parseInt(document.getElementById('light_path_glossy_bounces').value),
+                light_path_transmission_bounces: parseInt(document.getElementById('light_path_transmission_bounces').value),
+                light_path_volume_bounces: parseInt(document.getElementById('light_path_volume_bounces').value),
+                light_path_transparent_bounces: parseInt(document.getElementById('light_path_transparent_bounces').value),
+
+                // 输出控制
+                enable_color: document.getElementById('enable_color').checked,
+                enable_bw: document.getElementById('enable_bw').checked,
+                enable_bw_clean: document.getElementById('enable_bw_clean').checked,
+                enable_mask: document.getElementById('enable_mask').checked,
+                enable_exr: document.getElementById('enable_exr').checked,
+                enable_motion_vector: document.getElementById('enable_motion_vector').checked,
+                enable_normal: document.getElementById('enable_normal').checked,
+                enable_depth: document.getElementById('enable_depth').checked,
+                depth_format: document.getElementById('depth_format').value,
+                depth_normalize: document.getElementById('depth_normalize').checked,
+                depth_max_distance: parseFloat(document.getElementById('depth_max_distance').value),
+                enable_labels: document.getElementById('enable_labels').checked,
+                enable_obb: document.getElementById('enable_obb').checked,
+                enable_obb_2d: document.getElementById('enable_obb_2d').checked,
+                enable_area_ratio: document.getElementById('enable_area_ratio').checked,
+                enable_pose_data: document.getElementById('enable_pose_data').checked,
+
+                enable_global_bbox: document.getElementById('enable_global_bbox').checked,
+                global_bbox_class_id: parseInt(document.getElementById('global_bbox_class_id').value),
+
+                // 物体配置（新格式：包含 YOLO + 材料类型）
+                obj_config: collectObjectMappings(),
+
+                // 向后兼容：同时生成旧格式
+                obj_class_mapping: (() => {
+                    const oldFormat = {};
+                    const newFormat = collectObjectMappings();
+                    Object.entries(newFormat).forEach(([name, config]) => {
+                        if (config.class_id !== null && config.class_id !== undefined) {
+                            oldFormat[name] = config.class_id;
+                        }
+                    });
+                    return oldFormat;
+                })()
+            };
+            } catch (error) {
+                console.error('collectConfig 错误:', error);
+                console.error('错误堆栈:', error.stack);
+                throw error;  // 重新抛出错误以便上层捕获
+            }
+        }
+
+        // 应用配置到界面
+        function applyConfig(config) {
+            Object.keys(config).forEach(key => {
+                // 特殊处理 obj_config（新格式）或 obj_class_mapping（旧格式）
+                if (key === 'obj_config' || key === 'obj_class_mapping') {
+                    renderObjectMappings(config[key]);
+                    return;
+                }
+
+                // 特殊处理 SPEED+ 相机位置（数组类型）
+                if (key === 'speedplus_camera_position' && Array.isArray(config[key])) {
+                    document.getElementById('speedplus_camera_x').value = config[key][0];
+                    document.getElementById('speedplus_camera_y').value = config[key][1];
+                    document.getElementById('speedplus_camera_z').value = config[key][2];
+                    return;
+                }
+
+                const element = document.getElementById(key);
+                if (element) {
+                    // checkbox 特殊处理
+                    if (element.type === 'checkbox') {
+                        element.checked = config[key];
+                    }
+                    // LIGHT_ENERGY 特殊处理：null 时显示为空字符串
+                    else if (key === 'LIGHT_ENERGY' && config[key] === null) {
+                        element.value = '';
+                    }
+                    else {
+                        element.value = config[key];
+                    }
+                    // 更新range显示
+                    if (element.type === 'range') {
+                        const valElement = document.getElementById(key + '_val');
+                        if (valElement) {
+                            if (key.includes('RAD')) {
+                                valElement.textContent = config[key] + '°';
+                            } else if (key === 'SUN_ANGLE') {
+                                // Sun角度特殊处理：显示弧度和角度
+                                const angleRad = config[key];
+                                const angleDeg = (angleRad * 180 / Math.PI).toFixed(2);
+                                valElement.textContent = `${angleRad.toFixed(4)} (${angleDeg}°)`;
+                            } else if (key === 'earth_light_size' || key === 'earth_light_distance') {
+                                // 地球反射光尺寸和距离：显示单位
+                                valElement.textContent = config[key] + 'm';
+                            } else if (key === 'sun_distance_au') {
+                                // 太阳距离：显示AU单位
+                                valElement.textContent = config[key] + ' AU';
+                            } else if (key === 'sun_elevation_angle') {
+                                // 太阳俯角：显示度数
+                                valElement.textContent = config[key] + '°';
+                            } else if (key === 'blur_size_pre_glare') {
+                                // 前置模糊半径：显示像素单位，0则显示"禁用"
+                                valElement.textContent = config[key] == 0 ? '禁用' : config[key] + ' px';
+                            } else {
+                                valElement.textContent = config[key];
+                            }
+                        }
+                        // 边缘保护参数特殊处理（使用不同的ID命名）
+                        if (key === 'edge_erode_distance') {
+                            const displayElement = document.getElementById('edge_erode_value');
+                            if (displayElement) displayElement.textContent = config[key] + ' px';
+                        } else if (key === 'edge_blur_size') {
+                            const displayElement = document.getElementById('edge_blur_value');
+                            if (displayElement) displayElement.textContent = config[key] + ' px';
+                        }
+                    }
+                }
+            });
+            // 同步地球反射光模式的UI显示
+            toggleEarthLightMode();
+            // 同步物理光照UI显示（不触发确认对话框）
+            const physicsLightingEnabled = document.getElementById('enable_physics_lighting');
+            if (physicsLightingEnabled) {
+                const params = document.getElementById('physics-lighting-params');
+                if (params) {
+                    params.style.display = physicsLightingEnabled.checked ? 'block' : 'none';
+                }
+            }
+            // 同步自适应采样UI显示
+            const adaptiveSamplingEnabled = document.getElementById('enable_adaptive_sampling');
+            if (adaptiveSamplingEnabled) {
+                const params = document.getElementById('adaptive-sampling-params');
+                if (params) {
+                    params.style.display = adaptiveSamplingEnabled.checked ? 'block' : 'none';
+                }
+            }
+            // 同步光程参数UI显示
+            toggleLightPaths();
+            // 同步景深参数UI显示
+            toggleDOF();
+            // 同步镜头畸变参数UI显示
+            toggleLensDistortion();
+            // 同步SPEED+参数显示
+            toggleSpeedPlusParams();
+            // 同步光照模式参数显示
+            toggleLightingMode();
+            // 同步数据源的STEP提示
+            const dataSourceElement = document.getElementById('data_source');
+            if (dataSourceElement) {
+                // 触发change事件以更新STEP提示
+                dataSourceElement.dispatchEvent(new Event('change'));
+            }
+        }
+
+        // 切换SPEED+参数显示
+        function toggleSpeedPlusParams() {
+            const dataSource = document.getElementById('data_source').value;
+            const speedplusParams = document.getElementById('speedplus-params');
+
+            if (dataSource === 'SPEEDPLUS') {
+                speedplusParams.style.display = 'block';
+            } else {
+                speedplusParams.style.display = 'none';
+            }
+        }
+
+        // 切换地球反射光模式（手动/自动）
+        function toggleEarthLightMode() {
+            const autoMode = document.getElementById('earth_light_auto').checked;
+            const manualParams = document.getElementById('earth-light-manual-params');
+            const autoParams = document.getElementById('earth-light-auto-params');
+
+            if (autoMode) {
+                // 自动模式：隐藏手动参数，显示自动参数
+                manualParams.style.display = 'none';
+                autoParams.style.display = 'block';
+            } else {
+                // 手动模式：显示手动参数，隐藏自动参数
+                manualParams.style.display = 'block';
+                autoParams.style.display = 'none';
+            }
+        }
+
+        // 切换色彩管理
+        function toggleColorManagement() {
+            const enabled = document.getElementById('enable_color_management').checked;
+            const params = document.getElementById('color-management-params');
+            params.style.display = enabled ? 'block' : 'none';
+        }
+
+        // 切换光程参数显示
+        function toggleLightPaths() {
+            const enabled = document.getElementById('enable_light_paths').checked;
+            const params = document.getElementById('light_paths_params');
+            params.style.display = enabled ? 'block' : 'none';
+        }
+
+        // 切换景深参数显示
+        function toggleDOF() {
+            const enabled = document.getElementById('enable_dof').checked;
+            const params = document.getElementById('dof_params');
+            params.style.display = enabled ? 'block' : 'none';
+        }
+
+        // 切换镜头畸变参数显示
+        function toggleLensDistortion() {
+            const enabled = document.getElementById('enable_lens_distortion').checked;
+            const params = document.getElementById('lens_distortion_params');
+            params.style.display = enabled ? 'block' : 'none';
+        }
+
+        function togglePhysicsLighting() {
+            const enabled = document.getElementById('enable_physics_lighting').checked;
+            const params = document.getElementById('physics-lighting-params');
+            params.style.display = enabled ? 'block' : 'none';
+
+            // 显示警告提示
+            if (enabled) {
+                const warning = '⚠️ 物理光照模式已启用\n\n' +
+                    '系统将根据轨道高度自动计算以下参数：\n' +
+                    '• 太阳光照强度（基于太阳常数）\n' +
+                    '• 地球反射光强度和距离\n' +
+                    '• 最佳曝光补偿\n' +
+                    '• 太阳角直径（真实值0.53°）\n\n' +
+                    '这些参数将覆盖上方的手动设置。\n' +
+                    '适用于需要物理准确性的科学研究场景。';
+
+                // 使用setTimeout延迟显示，避免阻塞UI更新
+                setTimeout(() => {
+                    if (confirm(warning + '\n\n是否继续？')) {
+                        // 用户确认，保持启用状态
+                    } else {
+                        // 用户取消，关闭开关
+                        document.getElementById('enable_physics_lighting').checked = false;
+                        params.style.display = 'none';
+                    }
+                }, 100);
+            }
+        }
+
+        function toggleAdaptiveSampling() {
+            const enabled = document.getElementById('enable_adaptive_sampling').checked;
+            const params = document.getElementById('adaptive-sampling-params');
+            params.style.display = enabled ? 'block' : 'none';
+        }
+
+        // 保存配置
+        async function saveConfig(asPreset = false, presetName = '') {
+            try {
+                const config = collectConfig();
+
+                const response = await fetch('/api/config/save', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        config: config,
+                        preset_name: presetName
+                    })
+                });
+
+                const result = await response.json();
+                showNotification(result.message, response.ok ? 'success' : 'error');
+
+                if (response.ok && asPreset) {
+                    closeSavePresetModal();
+                    loadPresetsList();
+                }
+            } catch (error) {
+                console.error('保存配置失败:', error);
+                showNotification('保存配置失败: ' + error.message, 'error');
+            }
+        }
+
+        // 另存为预设
+        function saveAsPreset() {
+            document.getElementById('save-preset-modal').classList.add('active');
+        }
+
+        function confirmSavePreset() {
+            const presetName = document.getElementById('preset-name-input').value.trim();
+            if (!presetName) {
+                alert('请输入预设名称');
+                return;
+            }
+            saveConfig(true, presetName);
+        }
+
+        function closeSavePresetModal() {
+            document.getElementById('save-preset-modal').classList.remove('active');
+            document.getElementById('preset-name-input').value = '';
+        }
+
+        // ========== 材料老化相关函数 ==========
+
+        // 更新老化因子显示和描述
+        function updateAgingFactorDisplay(value) {
+            const factor = parseFloat(value);
+            const valElement = document.getElementById('aging_ratio_val');
+            const descElement = document.getElementById('aging_factor_desc');
+
+            // 更新数值显示
+            valElement.textContent = factor.toFixed(2);
+
+            // 根据老化因子显示不同的描述
+            let level, levelColor, description, bgColor;
+
+            if (factor < 0.1) {
+                level = '🌟 全新状态';
+                levelColor = '#4caf50';
+                bgColor = '#e8f5e9';
+                description = '刚刚发射入轨，所有材料完好无损。太阳能帆板呈深蓝色，白色涂层纯净光洁，表面光滑如镜。';
+            } else if (factor < 0.3) {
+                level = '✨ 轻度老化';
+                levelColor = '#ff9800';
+                bgColor = '#fff3e0';
+                description = '约1-2年在轨服役。太阳能帆板开始轻微变色，白色涂层略显暗淡，表面出现微小粗糙。性能基本正常。';
+            } else if (factor < 0.5) {
+                level = '⚠️ 中度老化';
+                levelColor = '#ff6f00';
+                bgColor = '#ffe0b2';
+                description = '约3-5年服役。明显的变黄变暗现象，表面粗糙度显著增加，镜面反射减弱。性能开始下降，但仍可正常工作。';
+            } else if (factor < 0.7) {
+                level = '🛠️ 重度老化';
+                levelColor = '#f44336';
+                bgColor = '#ffebee';
+                description = '约5-8年服役。严重的材料退化，色彩严重失真，表面粗糙且失去光泽。性能显著下降，需要考虑维护或更换。';
+            } else {
+                level = '💀 极度老化';
+                levelColor = '#c62828';
+                bgColor = '#fce4ec';
+                description = '8-10年以上长期服役。接近使用寿命终点，材料严重退化，可能出现结构性问题。建议退役或大修。';
+            }
+
+            descElement.innerHTML = `
+                <div style="font-weight: bold; color: ${levelColor}; margin-bottom: 5px;">${level}</div>
+                <div style="font-size: 0.9em; color: #666;">${description}</div>
+            `;
+            descElement.style.background = bgColor;
+            descElement.style.borderLeftColor = levelColor;
+        }
+
+        // 切换随机老化参数显示
+        function toggleAgingRandom() {
+            const enabled = document.getElementById('aging_random').checked;
+            const paramsDiv = document.getElementById('aging_random_params');
+            paramsDiv.style.display = enabled ? 'block' : 'none';
+        }
+
+        // ========== 材料老化函数结束 ==========
+
+        // ========== 渲染流程可视化函数 ==========
+
+        // 解析可视化帧号输入
+        function parseVisualizationFrames(input) {
+            // 如果输入为空，返回 null（表示对所有帧启用）
+            if (!input || input.trim() === '') {
+                return null;
+            }
+
+            // 解析逗号分隔的帧号
+            const frames = input.split(',')
+                .map(s => parseInt(s.trim()))
+                .filter(n => !isNaN(n) && n > 0);  // 过滤无效值
+
+            // 如果解析后为空，返回 null
+            return frames.length > 0 ? frames : null;
+        }
+
+        // ========== 渲染流程可视化函数结束 ==========
+
+        // ========== 物体配置管理函数（YOLO + 材料老化）==========
+
+        // 全局变量：存储当前物体配置
+        let currentObjectConfig = {};
+
+        // 材料类型的中文显示
+        const materialTypeLabels = {
+            'solar_panel': '☀️ 太阳能帆板',
+            'mli': '🛡️ 多层绝缘材料',
+            'coating': '🎨 白色涂层',
+            'metal': '⚙️ 金属表面',
+            'default': '📦 默认'
+        };
+
+        // 渲染物体配置列表
+        function renderObjectMappings(mappings) {
+            // 兼容旧格式：obj_class_mapping
+            if (mappings && !mappings.Body?.material_type && typeof mappings.Body === 'number') {
+                // 旧格式：{ "Body": 0, "panel": 1 }
+                // 转换为新格式
+                const newConfig = {};
+                Object.entries(mappings).forEach(([name, classId]) => {
+                    newConfig[name] = {
+                        class_id: classId,
+                        material_type: 'default'
+                    };
+                });
+                currentObjectConfig = newConfig;
+            } else {
+                currentObjectConfig = mappings || {
+                    'Body': { class_id: 0, material_type: 'coating' },
+                    'panel': { class_id: 1, material_type: 'solar_panel' },
+                    'tex_01': { class_id: 2, material_type: 'default' }
+                };
+            }
+
+            const container = document.getElementById('obj-mapping-container');
+            container.innerHTML = '';
+
+            if (Object.keys(currentObjectConfig).length === 0) {
+                container.innerHTML = '<p style="color: #999; margin: 10px 0;">暂无物体配置</p>';
+                return;
+            }
+
+            // 创建物体配置列表
+            Object.entries(currentObjectConfig).forEach(([objName, config]) => {
+                const classId = config.class_id;
+                const materialType = config.material_type || 'default';
+                const hasClassId = classId !== null && classId !== undefined && classId !== '';
+
+                const div = document.createElement('div');
+                div.style.cssText = 'display: flex; gap: 10px; align-items: center; margin-bottom: 8px; padding: 8px; background: #f5f5f5; border-radius: 5px; flex-wrap: wrap;';
+
+                div.innerHTML = `
+                    <span style="flex: 1; min-width: 100px; font-weight: bold; color: #333;">${objName}</span>
+                    <span style="min-width: 80px; text-align: center; padding: 4px 8px; background: ${hasClassId ? '#667eea' : '#999'}; color: white; border-radius: 3px; font-size: 0.9em;">
+                        ${hasClassId ? 'ID: ' + classId : '无标签'}
+                    </span>
+                    <span style="min-width: 140px; text-align: center; padding: 4px 8px; background: #48bb78; color: white; border-radius: 3px; font-size: 0.9em;">
+                        ${materialTypeLabels[materialType] || materialType}
+                    </span>
+                    <button onclick="removeObjectMapping('${objName}')"
+                            style="padding: 4px 12px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.9em;">
+                        ✕ 删除
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 添加物体配置
+        function addObjectMapping() {
+            const objName = document.getElementById('new_obj_name').value.trim();
+            const classIdInput = document.getElementById('new_obj_class_id').value.trim();
+            const materialType = document.getElementById('new_obj_material_type').value;
+
+            if (!objName) {
+                showNotification('❌ 请输入物体名称', 'error');
+                return;
+            }
+
+            // Class ID 可以为空（不输出YOLO标签）
+            let classId = null;
+            if (classIdInput !== '') {
+                classId = parseInt(classIdInput);
+                if (isNaN(classId) || classId < 0) {
+                    showNotification('❌ 类别ID必须是≥0的整数', 'error');
+                    return;
+                }
+            }
+
+            // 检查是否已存在
+            if (currentObjectConfig[objName]) {
+                if (!confirm(`物体 "${objName}" 已存在，是否覆盖？`)) {
+                    return;
+                }
+            }
+
+            // 添加到配置
+            currentObjectConfig[objName] = {
+                class_id: classId,
+                material_type: materialType
+            };
+            renderObjectMappings(currentObjectConfig);
+
+            // 清空输入框
+            document.getElementById('new_obj_name').value = '';
+            document.getElementById('new_obj_class_id').value = '';
+            document.getElementById('new_obj_material_type').value = 'default';
+
+            const msg = classId !== null
+                ? `✅ 已添加: ${objName} → ID ${classId}, 材料: ${materialTypeLabels[materialType]}`
+                : `✅ 已添加: ${objName} → 仅材料老化, 类型: ${materialTypeLabels[materialType]}`;
+            showNotification(msg, 'success');
+        }
+
+        // 删除物体配置
+        function removeObjectMapping(objName) {
+            if (!confirm(`确定要删除物体 "${objName}" 的配置吗？`)) {
+                return;
+            }
+
+            delete currentObjectConfig[objName];
+            renderObjectMappings(currentObjectConfig);
+            showNotification(`✅ 已删除配置: ${objName}`, 'success');
+        }
+
+        // 收集物体配置（用于保存）
+        function collectObjectMappings() {
+            return currentObjectConfig;
+        }
+
+        // ========== 物体配置管理函数结束 ==========
+
+        // 加载当前配置
+        async function loadCurrentConfig() {
+            const response = await fetch('/api/config/load');
+            const config = await response.json();
+            applyConfig(config);
+            showNotification('✅ 配置已重新加载', 'success');
+        }
+
+        // 加载快速预设
+        async function loadQuickPreset(presetKey) {
+            const response = await fetch('/api/quick_presets');
+            const presets = await response.json();
+            const preset = presets[presetKey];
+
+            if (preset) {
+                applyConfig(preset);
+                showNotification(`✅ 已加载预设: ${preset.name}`, 'success');
+            }
+        }
+
+        // 加载纯净模式（关闭所有中途操作）
+        function loadCleanPreset() {
+            // 关闭所有光效和后处理
+            document.getElementById('enable_glare1').checked = false;
+            document.getElementById('enable_glare_colorramp').checked = false;
+            document.getElementById('enable_lens_flare').checked = false;
+            document.getElementById('enable_chromatic_aberration').checked = false;
+            document.getElementById('enable_color_correction').checked = false;
+            document.getElementById('enable_rgb_curves').checked = false;
+            document.getElementById('sensor_noise_enabled').checked = false;
+
+            // 曝光设为0
+            document.getElementById('exposure').value = 0.0;
+            document.getElementById('exposure_val').textContent = '0.0';
+            document.getElementById('SCENE_EXPOSURE').value = 0.0;
+            document.getElementById('SCENE_EXPOSURE_val').textContent = '0.0';
+
+            showNotification('✨ 已切换到纯净模式：所有光效和噪声已关闭', 'success');
+        }
+
+        // 加载预设列表
+        async function loadPresetsList() {
+            const response = await fetch('/api/presets/list');
+            const presets = await response.json();
+
+            const container = document.getElementById('preset-list');
+            container.innerHTML = '';
+
+            if (presets.length === 0) {
+                container.innerHTML = '<p style="color: #999;">暂无保存的预设</p>';
+                return;
+            }
+
+            presets.forEach(preset => {
+                const div = document.createElement('div');
+                div.className = 'preset-item';
+                div.innerHTML = `
+                    <h4>${preset.name}</h4>
+                    <div class="preset-info">
+                        创建时间: ${new Date(preset.created).toLocaleString()}<br>
+                        FOV: ${preset.preview.FOV}° | 帧数: ${preset.preview.frames} | 分辨率: ${preset.preview.resolution}
+                    </div>
+                    <div class="preset-actions">
+                        <button class="btn btn-primary" onclick="loadPresetConfig('${preset.filename}')">加载</button>
+                        <button class="btn btn-danger" onclick="deletePreset('${preset.filename}')">删除</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 加载指定预设
+        async function loadPresetConfig(filename) {
+            const response = await fetch(`/api/presets/load/${filename}`);
+            const config = await response.json();
+            applyConfig(config);
+            showNotification('✅ 预设已加载到配置编辑器', 'success');
+            switchTab('config');
+        }
+
+        // 删除预设
+        async function deletePreset(filename) {
+            if (!confirm('确定要删除这个预设吗？')) return;
+
+            const response = await fetch(`/api/presets/delete/${filename}`, {method: 'DELETE'});
+            const result = await response.json();
+
+            showNotification(result.message, response.ok ? 'success' : 'error');
+            if (response.ok) {
+                loadPresetsList();
+            }
+        }
+
+        // 加载渲染结果
+        async function loadOutputsList() {
+            const response = await fetch('/api/outputs/list');
+            const outputs = await response.json();
+
+            const container = document.getElementById('output-grid');
+            container.innerHTML = '';
+
+            if (outputs.length === 0) {
+                container.innerHTML = '<p style="color: #999;">暂无渲染结果</p>';
+                return;
+            }
+
+            outputs.forEach(output => {
+                const div = document.createElement('div');
+                div.className = 'output-folder';
+                div.innerHTML = `
+                    <h4>📁 ${output.name}</h4>
+                    <div class="output-stats">
+                        🎨 彩色: ${output.color_count} 张<br>
+                        ⚫ 黑白: ${output.bw_count} 张<br>
+                        ✨ 真值图: ${output.bw_clean_count || 0} 张<br>
+                        🌈 HDR: ${output.exr_count} 张<br>
+                        🏷️ YOLO标签: ${output.labels_count || 0} 个<br>
+                        📦 OBB标签: ${output.obb_count || 0} 个
+                    </div>
+                    <div class="image-preview">
+                        ${output.preview_images.map(img => `<img src="${img}" alt="preview">`).join('')}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 通知
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // ========== 渲染控制相关函数 ==========
+        let renderStatusInterval = null;
+        let renderStartTime = null;
+        let currentPreviewType = 'color';  // 当前预览类型：color/bw/exr
+        let currentImageIndex = -1;  // -1 表示显示最新图片
+        let totalImages = 0;  // 总图片数
+        let autoLatest = true;  // 是否自动显示最新图片
+
+        // 切换预览类型
+        function switchPreviewType(type) {
+            currentPreviewType = type;
+
+            // 更新按钮样式
+            document.querySelectorAll('.preview-type-btn').forEach(btn => {
+                if (btn.dataset.type === type) {
+                    btn.classList.add('active');
+                    btn.style.background = 'white';
+                } else {
+                    btn.classList.remove('active');
+                    btn.style.background = 'transparent';
+                }
+            });
+
+            // 重置索引为最新
+            currentImageIndex = -1;
+            autoLatest = true;
+            document.getElementById('auto-latest-checkbox').checked = true;
+
+            // 立即更新预览图片
+            updatePreviewImage();
+        }
+
+        // 上一张图片
+        function previousImage() {
+            if (currentImageIndex > 0) {
+                currentImageIndex--;
+                autoLatest = false;
+                document.getElementById('auto-latest-checkbox').checked = false;
+                displayImageAtIndex(currentImageIndex);
+            } else if (currentImageIndex === -1 && totalImages > 0) {
+                // 从"最新"模式切换到倒数第二张
+                currentImageIndex = totalImages - 2;
+                if (currentImageIndex < 0) currentImageIndex = 0;
+                autoLatest = false;
+                document.getElementById('auto-latest-checkbox').checked = false;
+                displayImageAtIndex(currentImageIndex);
+            }
+        }
+
+        // 下一张图片
+        function nextImage() {
+            if (currentImageIndex !== -1 && currentImageIndex < totalImages - 1) {
+                currentImageIndex++;
+                displayImageAtIndex(currentImageIndex);
+            } else if (currentImageIndex === totalImages - 1) {
+                // 已经是最后一张，切换到"自动最新"模式
+                currentImageIndex = -1;
+                autoLatest = true;
+                document.getElementById('auto-latest-checkbox').checked = true;
+                updatePreviewImage();
+            }
+        }
+
+        // 切换自动显示最新
+        function toggleAutoLatest() {
+            autoLatest = document.getElementById('auto-latest-checkbox').checked;
+            if (autoLatest) {
+                currentImageIndex = -1;
+                updatePreviewImage();  // 切换回最新图片
+            }
+        }
+
+        // 显示指定索引的图片
+        async function displayImageAtIndex(index) {
+            try {
+                const response = await fetch(`/api/render/latest_image?type=${currentPreviewType}&index=${index}`);
+                const data = await response.json();
+
+                const previewImage = document.getElementById('render-preview-image');
+                const previewPlaceholder = document.getElementById('preview-placeholder');
+                const previewStatus = document.getElementById('preview-status');
+                const imagePosition = document.getElementById('image-position');
+                const prevBtn = document.getElementById('prev-image-btn');
+                const nextBtn = document.getElementById('next-image-btn');
+
+                if (data.status === 'success') {
+                    previewImage.src = data.image_url + '?t=' + Date.now();
+                    previewImage.style.display = 'block';
+                    previewPlaceholder.style.display = 'none';
+                    previewStatus.textContent = `${data.type_name}: ${data.filename} (${data.count} 张)`;
+                    previewStatus.style.color = '#28a745';
+
+                    totalImages = data.count;
+                    imagePosition.textContent = `${index + 1} / ${data.count}`;
+
+                    // 更新按钮状态
+                    prevBtn.disabled = (index === 0);
+                    nextBtn.disabled = false;
+
+                    // 显示翻页控件
+                    if (data.count > 1) {
+                        document.getElementById('preview-pagination').style.display = 'flex';
+                    }
+                } else {
+                    previewImage.style.display = 'none';
+                    previewPlaceholder.style.display = 'block';
+                    previewStatus.textContent = data.message;
+                    previewStatus.style.color = '#dc3545';
+                }
+            } catch (error) {
+                console.error('显示图片失败:', error);
+            }
+        }
+
+        // 启动渲染
+        async function startRender() {
+            try {
+                const response = await fetch('/api/render/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('✅ 渲染已启动！', 'success');
+
+                    // 显示渲染状态面板
+                    document.getElementById('render-status-panel').style.display = 'block';
+
+                    // 显示预览区域
+                    document.getElementById('render-preview-section').style.display = 'block';
+
+                    // 更新按钮状态
+                    document.getElementById('start-render-btn').disabled = true;
+                    document.getElementById('stop-render-btn').disabled = false;
+
+                    // 记录开始时间
+                    renderStartTime = Date.now();
+
+                    // 开始轮询状态
+                    startStatusPolling();
+                } else {
+                    showNotification(result.message, 'error');
+                }
+            } catch (error) {
+                showNotification('启动失败：' + error.message, 'error');
+            }
+        }
+
+        // 停止渲染
+        async function stopRender() {
+            if (!confirm('确定要停止当前渲染任务吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/render/stop', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('✅ 渲染已停止', 'success');
+                    stopStatusPolling();
+                } else {
+                    showNotification(result.message, 'error');
+                }
+            } catch (error) {
+                showNotification('停止失败：' + error.message, 'error');
+            }
+        }
+
+        // 开始轮询渲染状态
+        function startStatusPolling() {
+            if (renderStatusInterval) {
+                clearInterval(renderStatusInterval);
+            }
+
+            // 立即更新一次
+            updateRenderStatus();
+
+            // 每秒轮询一次
+            renderStatusInterval = setInterval(updateRenderStatus, 1000);
+        }
+
+        // 停止轮询
+        function stopStatusPolling() {
+            if (renderStatusInterval) {
+                clearInterval(renderStatusInterval);
+                renderStatusInterval = null;
+            }
+        }
+
+        // 更新渲染状态
+        async function updateRenderStatus() {
+            try {
+                const response = await fetch('/api/render/status');
+                const status = await response.json();
+
+                // 更新状态图标和消息
+                const iconElement = document.getElementById('render-status-icon');
+                const messageElement = document.getElementById('render-status-message');
+                const timeElement = document.getElementById('render-status-time');
+
+                if (status.running) {
+                    iconElement.textContent = '⏳';
+                    messageElement.textContent = status.message;
+                    messageElement.style.color = '#667eea';
+
+                    // 更新运行时间
+                    if (renderStartTime) {
+                        const elapsed = Math.floor((Date.now() - renderStartTime) / 1000);
+                        const hours = Math.floor(elapsed / 3600);
+                        const minutes = Math.floor((elapsed % 3600) / 60);
+                        const seconds = elapsed % 60;
+                        timeElement.textContent = `运行时间: ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    }
+                } else {
+                    // 渲染已结束
+                    if (status.message.includes('完成')) {
+                        iconElement.textContent = '✅';
+                        messageElement.textContent = status.message;
+                        messageElement.style.color = '#28a745';
+                    } else if (status.message.includes('失败') || status.message.includes('错误')) {
+                        iconElement.textContent = '❌';
+                        messageElement.textContent = status.message;
+                        messageElement.style.color = '#dc3545';
+                    } else if (status.message.includes('停止')) {
+                        iconElement.textContent = '⏹️';
+                        messageElement.textContent = status.message;
+                        messageElement.style.color = '#6c757d';
+                    } else {
+                        iconElement.textContent = '⏸️';
+                        messageElement.textContent = status.message;
+                        messageElement.style.color = '#6c757d';
+                    }
+
+                    // 停止轮询
+                    stopStatusPolling();
+
+                    // 更新按钮状态
+                    document.getElementById('start-render-btn').disabled = false;
+                    document.getElementById('stop-render-btn').disabled = true;
+
+                    // 最后更新一次预览图片（显示最终结果）
+                    updatePreviewImage();
+
+                    // 如果成功完成，刷新渲染结果
+                    if (status.message.includes('完成')) {
+                        setTimeout(() => {
+                            loadOutputsList();
+                        }, 2000);
+                    }
+                }
+
+                // 更新日志
+                if (status.logs && status.logs.length > 0) {
+                    const logsElement = document.getElementById('render-logs');
+                    logsElement.textContent = status.logs.join('\n');
+                    // 自动滚动到底部
+                    logsElement.scrollTop = logsElement.scrollHeight;
+                }
+
+                // 更新预览图片（如果正在渲染）
+                if (status.running) {
+                    updatePreviewImage();
+                }
+
+            } catch (error) {
+                console.error('更新渲染状态失败:', error);
+            }
+        }
+
+        // 更新预览图片（自动最新模式）
+        async function updatePreviewImage() {
+            // 如果不在"自动最新"模式，且不是正在渲染，则不更新
+            if (!autoLatest && renderStatusInterval === null) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/render/latest_image?type=${currentPreviewType}`);
+                const data = await response.json();
+
+                const previewSection = document.getElementById('render-preview-section');
+                const previewImage = document.getElementById('render-preview-image');
+                const previewPlaceholder = document.getElementById('preview-placeholder');
+                const previewStatus = document.getElementById('preview-status');
+                const imagePosition = document.getElementById('image-position');
+                const paginationDiv = document.getElementById('preview-pagination');
+                const prevBtn = document.getElementById('prev-image-btn');
+                const nextBtn = document.getElementById('next-image-btn');
+
+                // 显示预览区域
+                previewSection.style.display = 'block';
+
+                if (data.status === 'success') {
+                    // 显示图片
+                    previewImage.src = data.image_url + '?t=' + Date.now(); // 添加时间戳防止缓存
+                    previewImage.style.display = 'block';
+                    previewPlaceholder.style.display = 'none';
+                    previewStatus.textContent = `${data.type_name}: ${data.filename} (${data.count} 张)`;
+                    previewStatus.style.color = '#28a745';
+
+                    // 更新总数
+                    totalImages = data.count;
+
+                    // 如果在自动最新模式，更新位置显示
+                    if (autoLatest) {
+                        currentImageIndex = -1;
+                        imagePosition.textContent = `${data.count} / ${data.count}`;
+                        prevBtn.disabled = (data.count <= 1);
+                        nextBtn.disabled = true;  // 已经是最新的，下一张按钮禁用
+                    }
+
+                    // 显示或隐藏翻页控件
+                    if (data.count > 1) {
+                        paginationDiv.style.display = 'flex';
+                    } else {
+                        paginationDiv.style.display = 'none';
+                    }
+                } else if (data.status === 'waiting') {
+                    // 等待图片
+                    previewImage.style.display = 'none';
+                    previewPlaceholder.style.display = 'block';
+                    previewStatus.textContent = data.message;
+                    previewStatus.style.color = '#666';
+                    paginationDiv.style.display = 'none';
+                } else if (data.status === 'error') {
+                    // 错误状态
+                    previewImage.style.display = 'none';
+                    previewPlaceholder.style.display = 'block';
+                    previewStatus.textContent = data.message;
+                    previewStatus.style.color = '#dc3545';
+                    paginationDiv.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('更新预览图片失败:', error);
+            }
+        }
+
+        // 清空日志
+        function clearRenderLogs() {
+            document.getElementById('render-logs').textContent = '日志已清空';
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            // 初始化地球反射光模式的UI显示
+            toggleEarthLightMode();
+            // 初始化色彩管理模式的UI显示
+            toggleColorManagement();
+            // 初始化光程参数显示
+            toggleLightPaths();
+            // 初始化景深参数显示
+            toggleDOF();
+            // 初始化镜头畸变参数显示
+            toggleLensDistortion();
+            // 初始化SPEED+参数显示
+            toggleSpeedPlusParams();
+            // 初始化老化因子显示
+            updateAgingFactorDisplay(document.getElementById('aging_ratio').value);
+            // 初始化随机老化参数显示
+            toggleAgingRandom();
+
+            loadCurrentConfig();
+
+            // 检查是否有正在运行的渲染任务
+            updateRenderStatus();
+
+            // 添加事件监听
+            document.getElementById('enable_light_paths').addEventListener('change', toggleLightPaths);
+            document.getElementById('enable_dof').addEventListener('change', toggleDOF);
+            document.getElementById('enable_lens_distortion').addEventListener('change', toggleLensDistortion);
+
+            // 深度图选项控制
+            function toggleDepthOptions() {
+                const enableDepth = document.getElementById('enable_depth').checked;
+                const depthOptions = document.getElementById('depth_options');
+                depthOptions.style.display = enableDepth ? 'block' : 'none';
+            }
+
+            function toggleDepthNormalizeOptions() {
+                const depthFormat = document.getElementById('depth_format').value;
+                const normalizeGroup = document.getElementById('depth_normalize_group');
+                const maxDistanceGroup = document.getElementById('depth_max_distance_group');
+
+                if (depthFormat === 'PNG') {
+                    normalizeGroup.style.display = 'block';
+                    const normalize = document.getElementById('depth_normalize').checked;
+                    maxDistanceGroup.style.display = normalize ? 'none' : 'block';
+                } else {
+                    // EXR格式不需要归一化选项
+                    normalizeGroup.style.display = 'none';
+                    maxDistanceGroup.style.display = 'none';
+                }
+            }
+
+            document.getElementById('enable_depth').addEventListener('change', toggleDepthOptions);
+            document.getElementById('depth_format').addEventListener('change', toggleDepthNormalizeOptions);
+            document.getElementById('depth_normalize').addEventListener('change', toggleDepthNormalizeOptions);
+
+            // 数据源切换监听
+            document.getElementById('data_source').addEventListener('change', function() {
+                const dataSource = this.value;
+                const stepInput = document.getElementById('STEP');
+                const stepHint = document.getElementById('step_hint');
+
+                // 切换SPEED+参数显示
+                toggleSpeedPlusParams();
+
+                if (dataSource === 'SPEEDPLUS') {
+                    // SPEED+模式：建议步长为1
+                    if (parseInt(stepInput.value) > 100) {
+                        stepInput.value = 1;
+                    }
+                    stepHint.textContent = '💡 SPEED+模式建议1-10（连续帧）';
+                    stepHint.style.color = '#0066cc';
+                } else {
+                    // STK模式：建议步长为300-500
+                    if (parseInt(stepInput.value) < 100) {
+                        stepInput.value = 300;
+                    }
+                    stepHint.textContent = '💡 STK模式建议300-500（大间隔）';
+                    stepHint.style.color = '#666';
+                }
+            });
+        };
+    </script>
+</body>
+</html>
